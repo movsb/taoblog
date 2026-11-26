@@ -47,6 +47,33 @@ $ docker run -it --rm --name=taoblog -p 2564:2564 taocker/taoblog:amd64-latest
 
 然后打开：<http://localhost:2564>。
 
+### Docker Compose
+
+将下面的内容保存为 `compose.yaml`。
+
+```yaml
+services:
+  taoblog:
+    image: taocker/taoblog:amd64-latest
+    volumes:
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+      - ./data:/workspace
+      - /tmp/:/tmp/
+    ports:
+      - 127.0.0.1:2564:2564
+    restart: always
+```
+
+在 `compose.yaml` 所在目录运行：
+
+```bash
+mkdir -p data
+docker compose up -d
+```
+
+数据库和日志保存在宿主机的 `./data/` 中；如需自定义配置，将 `taoblog.yml` 放入此目录。
+
 ## 本地开发
 
 依赖的工具：
