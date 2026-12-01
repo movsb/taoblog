@@ -59,6 +59,7 @@ services:
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
       - ./data:/workspace
+      - /var/cache/taoblog:/var/cache/taoblog
       - /tmp/:/tmp/
     ports:
       - 127.0.0.1:2564:2564

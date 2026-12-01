@@ -287,13 +287,13 @@ func (s *Server) initDatabases(ctx context.Context, cfg *config.Config) (
 	cacheDB = taorm.NewDB(cacheDBRaw)
 	filesDB = taorm.NewDB(filesDBRaw)
 
-	tmpDir := filepath.Join(os.TempDir(), version.NameLowercase)
-	os.Mkdir(tmpDir, 0755)
-	tmpRoot := utils.Must1(os.OpenRoot(tmpDir))
-	log.Println(`临时目录：`, tmpDir)
+	cacheDir := filepath.Join(`/var/cache`, version.NameLowercase)
+	utils.Must(os.MkdirAll(cacheDir, 0755))
+	cacheRoot := utils.Must1(os.OpenRoot(cacheDir))
+	log.Println(`文件缓存目录：`, cacheDir)
 
 	dataStore := storage.NewDataStore(filesDB)
-	filesStore = storage.NewSQLite(postsDB, dataStore, tmpRoot)
+	filesStore = storage.NewSQLite(postsDB, dataStore, cacheRoot)
 
 	statsFunc = func(f func(int64, int64)) {
 		stat := func() {
@@ -336,7 +336,7 @@ func (s *Server) initDatabases(ctx context.Context, cfg *config.Config) (
 		postsDBRaw.Close()
 		filesDBRaw.Close()
 		cacheDBRaw.Close()
-		tmpRoot.Close()
+		cacheRoot.Close()
 	}
 
 	return
