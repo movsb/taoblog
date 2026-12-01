@@ -99,6 +99,12 @@ func (fs *SQLite) AllFiles() (map[int][]*proto.FileSpec, error) {
 	return m, nil
 }
 
+func (s *SQLite) CloseCache() {
+	if s.cache != nil {
+		s.cache.Close()
+	}
+}
+
 func (fs *SQLite) ForPost(id int) std_fs.FS {
 	return &SQLiteForPost{s: fs, pid: id, dir: ``}
 }
@@ -125,7 +131,7 @@ func (fs *SQLiteForPost) Open(name string) (std_fs.File, error) {
 	// 先走本地缓存。
 	// 返回的 Sys() 必须是 models.File
 	if fs.s.cache != nil {
-		tmp, err := fs.s.cache.Open(fs.pid, file.Digest)
+		tmp, err := fs.s.cache.Open(fs.pid, file.Digest, int64(file.Size))
 		if err == nil {
 			return file.FsFile(tmp.(io.ReadSeekCloser)), nil
 		}

@@ -73,8 +73,6 @@ mkdir -p data
 docker compose up -d
 ```
 
-数据库和日志保存在宿主机的 `./data/` 中；如需自定义配置，将 `taoblog.yml` 放入此目录。
-
 ## 本地开发
 
 依赖的工具：

@@ -333,6 +333,7 @@ func (s *Server) initDatabases(ctx context.Context, cfg *config.Config) (
 	}
 
 	closer = func() {
+		filesStore.CloseCache()
 		postsDBRaw.Close()
 		filesDBRaw.Close()
 		cacheDBRaw.Close()
