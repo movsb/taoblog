@@ -287,7 +287,8 @@ func (s *Server) initDatabases(ctx context.Context, cfg *config.Config) (
 	cacheDB = taorm.NewDB(cacheDBRaw)
 	filesDB = taorm.NewDB(filesDBRaw)
 
-	cacheDir := filepath.Join(`/var/cache`, version.NameLowercase)
+	cacheBase := utils.Must1(os.UserCacheDir())
+	cacheDir := filepath.Join(cacheBase, version.NameLowercase)
 	utils.Must(os.MkdirAll(cacheDir, 0755))
 	cacheRoot := utils.Must1(os.OpenRoot(cacheDir))
 	log.Println(`文件缓存目录：`, cacheDir)
