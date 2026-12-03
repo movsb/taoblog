@@ -441,6 +441,9 @@ class CommentManager {
 		});
 
 		this.preview.on(this.showPreview.bind(this));
+		this.form._form.addEventListener('focusin', () => this.scheduleEditorScroll());
+		// 软键盘会缩小 visual viewport，但不一定触发布局视口的 resize。
+		(window.visualViewport ?? window).addEventListener('resize', () => this.scheduleEditorScroll());
 		const source = this.form.elemSource;
 		source.addEventListener('input', () => this.resizeEditor());
 		// Tab 和自动缩进的回退路径可能只修改 value，不触发 input。
@@ -511,7 +514,7 @@ class CommentManager {
 		elem.style.display = yes ? 'block' : 'none';
 		if (yes) {
 			this.resizeEditor();
-			elem.focus();
+			this.focus();
 		}
 	}
 
@@ -611,7 +614,6 @@ class CommentManager {
 			this.updateIdentity();
 			this.resizeEditor();
 			this.focus();
-			box.scrollIntoView({ block: 'nearest' });
 		}
 	}
 	toggleIdentity(show) {
@@ -772,7 +774,25 @@ class CommentManager {
 		});
 	}
 	focus() {
-		document.querySelector('#comment-content').focus();
+		this.form.elemSource.focus({ preventScroll: true });
+		this.scheduleEditorScroll();
+	}
+	scheduleEditorScroll() {
+		cancelAnimationFrame(this._editorScrollFrame);
+		this._editorScrollFrame = requestAnimationFrame(() => this.ensureEditorVisible());
+	}
+	ensureEditorVisible() {
+		const box = document.getElementById('comment-form-div');
+		const active = document.activeElement;
+		if (!box.contains(active) || !active.matches('textarea, input')) return;
+		if (!active.getClientRects().length) return;
+
+		const top = (window.visualViewport?.offsetTop ?? 0) + 12;
+		// 编辑正文时尽量把整个编辑框顶到可视区域顶部，给键盘留足空间。
+		// 编辑用户信息时对齐当前输入项，避免它仍被键盘挡住。
+		const target = active === this.form.elemSource ? box : active;
+		const delta = target.getBoundingClientRect().top - top;
+		if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: 'instant' });
 	}
 	async delete_me(id) {
 		try {
