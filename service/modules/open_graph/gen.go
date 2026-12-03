@@ -8,29 +8,33 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 	_ "image/jpeg"
 	"image/png"
 	"io"
 	"io/fs"
+	"math"
 	"os"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/fogleman/gg"
 	"github.com/gen2brain/avif"
-	"github.com/golang/freetype/truetype"
 	"github.com/movsb/taoblog/modules/utils"
 	"github.com/movsb/taoblog/modules/utils/dir"
 	"github.com/movsb/taoblog/modules/version"
 	"github.com/phuslu/lru"
+	"github.com/rivo/uniseg"
 	"golang.org/x/image/font"
+	"golang.org/x/image/font/opentype"
+	"golang.org/x/image/math/fixed"
 )
 
 // 生成器当前的版本号。
 //
 // 修改内部算法时外部应该失效，外部缓存时同时记录版本号。
-const Version = 2
+const Version = 3
 
 const (
 	padding          = 80   // 整体内边距
@@ -38,173 +42,154 @@ const (
 	fullHeight       = 630
 	avatarRadius     = 100
 	lineHeight       = 1.3
-	chineseFontPath  = `经典粗宋简/经典粗宋简.ttf`
+	chineseFontPath  = `方正楷体简体.ttf`
 	fontSizeSiteName = 80
 	fontSizeTitle    = 55
 	fontSizeExcerpt  = 40
 )
 
-var debug = false
-
 // 根据指定的参数生成 OpenGraph 图像（PNG格式）。
 //
 // excerpt（摘要）会被自动裁剪以适合高度。
 func GenerateImage(siteName string, title, excerpt string, avatar, background io.Reader) (_ []byte, outErr error) {
-	// defer utils.CatchAsError(&outErr)
+	defer utils.CatchAsError(&outErr)
 
-	// 初始化字体。
-	if !loadAllFonts() {
-		return nil, fmt.Errorf(`failed to load font`)
+	parsed, err := loadFont()
+	if err != nil {
+		return nil, err
+	}
+	faces := make([]font.Face, 0, 3)
+	defer func() {
+		for _, face := range faces {
+			face.Close()
+		}
+	}()
+	for _, size := range []float64{fontSizeSiteName, fontSizeTitle, fontSizeExcerpt} {
+		face, err := opentype.NewFace(parsed, &opentype.FaceOptions{Size: size, DPI: 72, Hinting: font.HintingFull})
+		if err != nil {
+			return nil, err
+		}
+		faces = append(faces, face)
 	}
 
-	dc := gg.NewContext(fullWidth, fullHeight)
-
-	// 背景图片打底。
-	// 背景图片默认每篇文章总是不一样，所以本函数内不缓存，需要外部缓存。
-	drawBackground(dc, background)
-
-	y := padding
-	w := 0
-	h := 0
-
-	// 绘制站点名。
-	w = fullWidth - padding*2 - avatarRadius*2 - padding
-	y += drawString(dc, siteName, padding, y, 0xFFFFFFFF, fontSiteName, w, 0)
-
-	y += 25
-	// 绘制标题
-	w = fullWidth - padding*2 - avatarRadius*2 - padding
-	y += drawString(dc, title, padding, y, 0xFFF0F0F0, fontTitle, w, 0)
-
-	y += 35
-
-	// 绘制摘要。
-	w = fullWidth - padding*2
-	h = fullHeight - y - padding
-	y += drawString(dc, excerpt, padding, y, 0xFFF0F0F0, fontExcerpt, w, h)
-
-	// 绘制头像
-	// 奇怪，不知道为什么要放后面才正确，否则文字无法显示。
-	drawAvatar(dc, avatar)
-
-	// 导出
-	output := bytes.NewBuffer(nil)
-	utils.Must(png.Encode(output, dc.Image()))
-
-	return output.Bytes(), nil
-}
-
-func drawString(dc *gg.Context, s string, x, y int, color uint32, face font.Face, maxWidth, maxHeight int) int {
-	dc.SetRGB255(int(color>>0&0xFF), int(color>>8&0xFF), int(color>>16&0xFF))
-	dc.SetFontFace(face)
-	s, n := breakString(dc, s, maxWidth, maxHeight)
-	dc.DrawStringWrapped(s, float64(x), float64(y), 0, 0, float64(maxWidth), lineHeight, gg.AlignLeft)
-
-	height := n * int(dc.FontHeight()*lineHeight)
-
-	if debug {
-		dc.SetRGB(.5, 0, 0)
-		dc.DrawRectangle(float64(x), float64(y), float64(maxWidth), float64(height))
-		dc.Stroke()
-	}
-
-	return height
-}
-
-func drawBackground(dc *gg.Context, background io.Reader) {
-	// 默认黑色背景
-	dc.SetRGB(0, 0, 0)
-	dc.Clear()
-
+	canvas := image.NewRGBA(image.Rect(0, 0, fullWidth, fullHeight))
+	draw.Draw(canvas, canvas.Bounds(), image.Black, image.Point{}, draw.Src)
 	if background != nil {
 		img := utils.Must1(decodeImage(background))
-
 		scaled := utils.ResizeRGBA(img, fullWidth, fullHeight)
 		filterBackground(scaled)
-		dc.DrawImage(scaled, 0, 0)
+		draw.Draw(canvas, canvas.Bounds(), scaled, scaled.Bounds().Min, draw.Over)
 	}
 
-	// 调试：内边距
-	if debug {
-		dc.SetRGB(.5, 0, 0)
-		dc.DrawRectangle(padding, padding, fullWidth-padding*2, fullHeight-padding*2)
-		dc.Stroke()
-	}
-}
+	w := fullWidth - padding*2 - avatarRadius*2 - padding
+	y := padding
+	y += drawString(canvas, siteName, padding, y, color.White, faces[0], w, textLineHeight(faces[0]))
+	y += 25
+	// 为摘要保留至少一行，长标题在自己的区域内省略。
+	titleHeight := fullHeight - padding - y - 35 - textLineHeight(faces[2])
+	y += drawString(canvas, title, padding, y, color.Gray{Y: 240}, faces[1], w, titleHeight)
+	y += 35
+	drawString(canvas, excerpt, padding, y, color.Gray{Y: 240}, faces[2], fullWidth-padding*2, fullHeight-y-padding)
 
-func drawAvatar(dc *gg.Context, avatar io.Reader) {
 	if avatar != nil {
 		img := utils.Must1(decodeImageWithCache(avatar))
 		scaled := utils.ResizeRGBA(img, avatarRadius*2, avatarRadius*2)
-		dc.Push()
-		dc.DrawCircle(fullWidth-padding-avatarRadius, padding+avatarRadius, avatarRadius)
-		dc.Clip()
-		dc.DrawImageAnchored(scaled, fullWidth-padding-avatarRadius, padding+avatarRadius, 0.5, 0.5)
-		dc.Pop()
+		rect := image.Rect(fullWidth-padding-avatarRadius*2, padding, fullWidth-padding, padding+avatarRadius*2)
+		mask := image.NewAlpha(image.Rect(0, 0, avatarRadius*2, avatarRadius*2))
+		for y := range mask.Rect.Dy() {
+			for x := range mask.Rect.Dx() {
+				dx, dy := float64(x)+0.5-avatarRadius, float64(y)+0.5-avatarRadius
+				coverage := max(0.0, min(1.0, avatarRadius+0.5-math.Hypot(dx, dy)))
+				mask.SetAlpha(x, y, color.Alpha{A: uint8(255 * coverage)})
+			}
+		}
+		draw.DrawMask(canvas, rect, scaled, scaled.Bounds().Min, mask, image.Point{}, draw.Over)
 	}
+
+	var output bytes.Buffer
+	if err := png.Encode(&output, canvas); err != nil {
+		return nil, err
+	}
+	return output.Bytes(), nil
 }
 
-// gg 只能按空格折行，否则会超出绘制区域。
-// 这里手动加换行符以达到效果。
-// 写得乱七八糟。
-func breakString(dc *gg.Context, s string, maxWidth, maxHeight int) (string, int) {
+func textLineHeight(face font.Face) int {
+	m := face.Metrics()
+	return int(math.Ceil(float64((m.Ascent + m.Descent).Ceil()) * lineHeight))
+}
+
+func drawString(dst *image.RGBA, s string, x, y int, ink color.Color, face font.Face, maxWidth, maxHeight int) int {
+	step := textLineHeight(face)
+	lines := breakString(face, s, maxWidth, maxHeight/step)
+	// 使用实际字体的 ascent 定位基线，并裁剪到分配的区域。
+	clip := dst.Bounds().Intersect(image.Rect(x, y, x+maxWidth, y+maxHeight))
+	if clip.Empty() {
+		return 0
+	}
+	d := font.Drawer{Dst: dst.SubImage(clip).(*image.RGBA), Src: image.NewUniform(ink), Face: face}
+	for i, line := range lines {
+		d.Dot = fixed.P(x, y+i*step).Add(fixed.Point26_6{Y: face.Metrics().Ascent})
+		d.DrawString(line)
+	}
+	return len(lines) * step
+}
+
+// 按实际字宽折行，保留显式换行；字素簇保持完整，避免拆开组合字符。
+func breakString(face font.Face, s string, maxWidth, maxLines int) []string {
+	if s == "" || maxWidth <= 0 || maxLines <= 0 {
+		return nil
+	}
+	s = strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n")
 	lines := []string{}
-	runes := []rune(s)
-	line := []rune{}
-	height := 0
-	shouldFix := true
-
-	fixHeight := func() bool {
-		height += int(dc.FontHeight() * lineHeight)
-		if maxHeight > 0 && float64(height) > float64(maxHeight) && len(lines) > 0 {
-			lines = lines[:len(lines)-1]
-			if len(lines) <= 0 {
-				return true
+	line := ""
+	clusters := uniseg.NewGraphemes(s)
+	for clusters.Next() {
+		cluster := clusters.Str()
+		if cluster == "\n" {
+			lines = append(lines, line)
+			line = ""
+		} else if line != "" && font.MeasureString(face, line+cluster) > fixed.I(maxWidth) {
+			// 避免常见中文闭合标点落在下一行行首。
+			carry := ""
+			if strings.ContainsAny(cluster, "，。！？；：、）》】」』…,.!?;:") {
+				g := uniseg.NewGraphemes(line)
+				last := 0
+				for g.Next() {
+					last, _ = g.Positions()
+				}
+				if last > 0 && font.MeasureString(face, line[last:]+cluster) <= fixed.I(maxWidth) {
+					carry, line = line[last:], line[:last]
+				}
 			}
-			last := []rune(lines[len(lines)-1])
-			last = last[:max(0, len(last)-5)] // 实际上减3就够了
-			last = append(last, '.', '.', '.')
-			lines[len(lines)-1] = string(last)
-			line = line[:0]
-			return true
+			lines = append(lines, line)
+			line = carry + cluster
+		} else {
+			line += cluster
 		}
-		return false
-	}
-
-	for i := 0; i < len(runes); i++ {
-		line = append(line, runes[i])
-		w, _ := dc.MeasureString(string(line))
-		if runes[i] == '\n' {
-			lines = append(lines, string(line[:len(line)-1]))
-			height += int(dc.FontHeight() * lineHeight)
-			if maxHeight > 0 && float64(height) > float64(maxHeight) {
-				break
+		if len(lines) == maxLines {
+			if line != "" || clusters.Next() {
+				lines[maxLines-1] = ellipsize(face, lines[maxLines-1], maxWidth)
 			}
-			line = line[:0]
-			continue
-		}
-		// maxWidth 不要太小，否则会 panic
-		if w > float64(maxWidth) {
-			lines = append(lines, string(line[:len(line)-1]))
-			line = line[:0]
-			if fixHeight() {
-				shouldFix = false
-				break
-			}
-			i--
-			continue
+			return lines
 		}
 	}
+	return append(lines, line)
+}
 
-	if len(line) > 0 {
-		lines = append(lines, string(line))
+func ellipsize(face font.Face, s string, width int) string {
+	const suffix = "…"
+	if font.MeasureString(face, suffix) > fixed.I(width) {
+		return ""
 	}
-
-	if shouldFix {
-		fixHeight()
+	parts := []string{}
+	g := uniseg.NewGraphemes(s)
+	for g.Next() {
+		parts = append(parts, g.Str())
 	}
-
-	return strings.Join(lines, "\n"), len(lines)
+	for len(parts) > 0 && font.MeasureString(face, strings.Join(parts, "")+suffix) > fixed.I(width) {
+		parts = parts[:len(parts)-1]
+	}
+	return strings.Join(parts, "") + suffix
 }
 
 type _CheckSum [md5.Size]byte
@@ -241,27 +226,30 @@ func decodeImage(r io.Reader) (image.Image, error) {
 	return img, nil
 }
 
-var (
-	onceLoadFonts                        sync.Once
-	fontSiteName, fontTitle, fontExcerpt font.Face
-)
+// 只共享解析后的字体；opentype.Face 有可变缓冲区，每次生成单独创建。
+var loadFont = sync.OnceValues(func() (*opentype.Font, error) {
+	fsys := utils.IIF[fs.FS](version.DevMode(), localChineseFontDir, embedChineseFontDir)
+	file, err := fsys.Open(chineseFontPath)
+	if err != nil {
+		return nil, fmt.Errorf("打开 Open Graph 字体：%w", err)
+	}
+	// os.DirFS 与 embed.FS 打开的字体均支持 ReaderAt。
+	// 解析后的字体会持续引用 reader，成功后保持文件打开，按需读取字形。
+	reader, ok := file.(io.ReaderAt)
+	if !ok {
+		file.Close()
+		return nil, fmt.Errorf("Open Graph 字体文件不支持 io.ReaderAt")
+	}
+	parsed, err := opentype.ParseReaderAt(reader)
+	if err != nil {
+		file.Close()
+		return nil, fmt.Errorf("解析 Open Graph 字体：%w", err)
+	}
+	return parsed, nil
+})
 
-func loadAllFonts() bool {
-	onceLoadFonts.Do(func() {
-		fsys := utils.IIF[fs.FS](version.DevMode(), localChineseFontDir, embedChineseFontDir)
-		fontBytes := utils.Must1(fs.ReadFile(fsys, chineseFontPath))
-		font := utils.Must1(truetype.Parse(fontBytes))
-
-		fontSiteName = truetype.NewFace(font, &truetype.Options{Size: fontSizeSiteName})
-		fontTitle = truetype.NewFace(font, &truetype.Options{Size: fontSizeTitle})
-		fontExcerpt = truetype.NewFace(font, &truetype.Options{Size: fontSizeExcerpt})
-	})
-
-	return fontSiteName != nil && fontTitle != nil && fontExcerpt != nil
-}
-
-//go:embed 经典粗宋简
+//go:embed 方正楷体简体.ttf
 var embedChineseFontDir embed.FS
 var localChineseFontDir = os.DirFS(dir.SourceAbsoluteDir().Join())
 
-//go:generate bash -c "! [ -d 经典粗宋简 ] && curl -L -o 经典粗宋简.tar https://github.com/movsb/taoblog/raw/refs/heads/assets/assets/%E7%BB%8F%E5%85%B8%E7%B2%97%E5%AE%8B%E7%AE%80.tar && tar xvf 经典粗宋简.tar || true"
+//go:generate bash -c "! [ -r 方正楷体简体.ttf ] && curl -L -o 方正楷体简体.ttf https://github.com/movsb/taoblog/raw/refs/heads/assets/assets/%E6%96%B9%E6%AD%A3%E6%A5%B7%E4%BD%93%E7%AE%80%E4%BD%93.ttf || true"
