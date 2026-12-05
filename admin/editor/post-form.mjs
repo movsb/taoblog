@@ -13,8 +13,6 @@ export class PostFormUI {
 		this._editorContainer = document.querySelector('#editor-container');
 		this._previewRequestID = 0;
 		this._sourceVersion = 0;
-		// 自动保存串行执行，下一次请求必须使用上一次返回的 modified。
-		this._autoSaveQueue = Promise.resolve();
 		/** @type {HTMLInputElement} */
 		this._files = this._form.querySelector('#files');
 		/** @type {HTMLButtonElement} */
@@ -122,7 +120,7 @@ export class PostFormUI {
 					return false;
 				}
 				try {
-					await this.updatePreview(this.source, true);
+					await this.updatePreview(this.source);
 					console.log('预览更新成功');
 					return true;
 				} catch(e) {
@@ -314,7 +312,7 @@ export class PostFormUI {
 		this.setWrap(setWrap);
 
 		this.sourceChanged(this._handleSourceChanged);
-		setTimeout(() => this.updatePreview(this.source, false), 0);
+		setTimeout(() => this.updatePreview(this.source), 0);
 
 		this._refreshFileList();
 		this._handleWindowResize();
@@ -364,7 +362,7 @@ export class PostFormUI {
 	}
 
 	_handleSourceChanged = (content) => {
-		this.updatePreview(content, true);
+		this.updatePreview(content);
 	}
 
 	// 小屏幕下使编辑区域占满屏幕。
@@ -399,14 +397,6 @@ export class PostFormUI {
 	_setContentChanged(b) {
 		if (b) { this._sourceVersion++; }
 		this._contentChanged = b;
-
-		if(window.parent != window) {
-			window.parent.postMessage({
-				name: 'dirty',
-				id: TaoBlog.post_id,
-				dirty: b,
-			}, window.location.origin);
-		}
 	}
 
 	_bindSubmit() {
@@ -529,9 +519,8 @@ export class PostFormUI {
 	/**
 	 *
 	 * @param {string} content
-	 * @param {boolean} autoSave 是否自动保存，即便是，只会在被嵌入的时候有效。
 	 */
-	async updatePreview(content, autoSave) {
+	async updatePreview(content) {
 		const id = TaoBlog.post_id;
 		const post = TaoBlog.posts[id];
 		const requestID = ++this._previewRequestID;
@@ -539,28 +528,8 @@ export class PostFormUI {
 		const isCurrentSource = () => sourceVersion === this._sourceVersion && content === this.source;
 		const isCurrentPreview = () => requestID === this._previewRequestID && isCurrentSource();
 
-		autoSave = autoSave && window.parent != window;
-
-		const update = async () => {
-			const rsp = await PostManagementAPI.previewPost(
-				id, post.source_type, content, autoSave, post.modified,
-			);
-
-			if(autoSave) {
-				// 即使用户已继续输入，也要记住这次保存的版本，供下一次保存使用。
-				post.modified = rsp.updated_at;
-				post.title = rsp.title;
-				if (isCurrentSource()) {
-					this._setContentChanged(false);
-				}
-
-				window.parent.postMessage({
-					name: 'saved',
-					id: id,
-					title: post.title,
-					updatedAt: post.modified,
-				}, window.location.origin);
-			}
+		try {
+			const rsp = await PostManagementAPI.previewPost(id, post.source_type, content);
 
 			// 新请求或新输入都能使旧响应失效，包括尚处于防抖等待中的输入。
 			if (!isCurrentPreview()) { return; }
@@ -569,17 +538,6 @@ export class PostFormUI {
 			this._updateReferencedFiles(rsp.paths || []);
 			this._pathsInUse = rsp.paths || [];
 			this._fileManager.updateUsedFilesList();
-		};
-
-		try {
-			if (autoSave) {
-				const pending = this._autoSaveQueue.then(update);
-				// 单次失败不阻塞后续保存；错误仍由下面的 catch 展示。
-				this._autoSaveQueue = pending.catch(() => {});
-				await pending;
-			} else {
-				await update();
-			}
 		} catch (e) {
 			if (isCurrentPreview()) { this.setPreview(e, false); }
 		}
@@ -852,7 +810,7 @@ export class PostFormUI {
 		this.elemPreviewContainer.style.display = show ? 'block' : 'none';
 		this.elemIndent.closest('label').style.display = show ? 'inline-block' : 'none';
 		localStorage.setItem('editor-config-show-preview', show?'1':'0');
-		if (show) { this.updatePreview(this.source, false); }
+		if (show) { this.updatePreview(this.source); }
 	}
 	setWrap(wrap) {
 		const diffContainer = this._form.querySelector('#diff-container');

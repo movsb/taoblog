@@ -114,11 +114,3 @@ document.addEventListener('DOMContentLoaded', () => {
 		});
 	}, 1000);
 }, {once: true});
-
-// 草稿管理时嵌入页面，总是以宽屏显示。
-document.addEventListener('DOMContentLoaded', () => {
-	if(window.parent != window && window.parent.location.pathname.endsWith('/drafts')) {
-		document.body.classList.add('wide');
-		document.body.classList.add('embed-drafts');
-	}
-}, {once: true});
