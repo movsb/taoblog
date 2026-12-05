@@ -988,3 +988,11 @@ func v75(posts, files, cache *taorm.DB) {
 	posts.MustExec(`DELETE FROM options WHERE name='author'`)
 	posts.MustExec(`DELETE FROM options WHERE name='rss:posts'`)
 }
+
+func v76(posts, files, cache *taorm.DB) {
+	posts.MustExec(`CREATE TABLE post_drafts (
+	post_id INTEGER PRIMARY KEY,
+	source TEXT NOT NULL,
+	saved_at INTEGER NOT NULL
+);`)
+}

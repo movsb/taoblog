@@ -21,7 +21,19 @@ div.mobile { display: none;}
 <script>
 TaoBlog.post_id = +"{{$.Post.Id}}";
 TaoBlog.posts["{{$.Post.Id}}"] = {{ $.Post }};
+TaoBlog.postDraft = {{ $.Draft }};
 </script>
+<dialog id="post-draft" aria-labelledby="post-draft-title">
+	<h2 id="post-draft-title">发现未保存的草稿</h2>
+	<p>自动保存于 <time>{{ .DraftSavedAtRelative }}</time>。</p>
+	<details>
+		<summary>查看差异</summary>
+		<pre></pre>
+	</details>
+	<p role="alert"></p>
+	<p><button type="button" name="restore">恢复草稿</button> <button type="button" name="discard">丢弃草稿</button></p>
+</dialog>
+<p id="post-draft-status" role="status" hidden></p>
 <form id="main">
 	<div id="workspace">
 		<template id="tab-template">

@@ -45,6 +45,78 @@ import (
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 )
 
+func (s *Service) GetPostDraft(ctx context.Context, in *proto.GetPostDraftRequest) (*proto.PostDraft, error) {
+	ac := user.MustNotBeGuest(ctx)
+	var row struct {
+		Source      string
+		DraftSource string
+		SavedAt     int64
+	}
+	err := s.tdb.Raw(`
+		SELECT p.source, coalesce(d.source, '') AS draft_source,
+		       coalesce(d.saved_at, 0) AS saved_at
+		FROM posts p LEFT JOIN post_drafts d ON d.post_id = p.id
+		WHERE p.id = ? AND p.user_id = ?
+	`, in.PostId, ac.User.ID).Find(&row)
+	if taorm.IsNotFoundError(err) {
+		return nil, status.Error(codes.NotFound, "无权编辑此文章或文章已删除")
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := &proto.PostDraft{}
+	if row.SavedAt != 0 && row.DraftSource != row.Source {
+		out = &proto.PostDraft{
+			Source:  row.DraftSource,
+			SavedAt: row.SavedAt,
+			Diff:    diffPostSource(row.Source, row.DraftSource),
+		}
+	}
+	return out, nil
+}
+
+func (s *Service) DiscardPostDraft(ctx context.Context, in *proto.DiscardPostDraftRequest) (*empty.Empty, error) {
+	ac := user.MustNotBeGuest(ctx)
+	s.tdb.MustExec(`DELETE FROM post_drafts WHERE post_id = ? AND EXISTS (SELECT 1 FROM posts WHERE id = ? AND user_id = ?)`, in.PostId, in.PostId, ac.User.ID)
+	return &empty.Empty{}, nil
+}
+
+func (s *Service) savePreviewDraft(ctx context.Context, in *proto.PreviewPostRequest) error {
+	ac := user.MustNotBeGuest(ctx)
+	return s.TxCall(func(txs *Service) error {
+		p := models.Post{ID: int64(in.Id)}
+		if err := txs.tdb.Model(&p).Where(`user_id=?`, ac.User.ID).Find(&p); err != nil {
+			if taorm.IsNotFoundError(err) {
+				return status.Error(codes.NotFound, "无权编辑此文章或文章已删除")
+			}
+			return err
+		}
+		if p.Modified > in.ModifiedAt {
+			return nil
+		}
+		if in.DraftTime <= 0 {
+			return status.Error(codes.InvalidArgument, "缺少草稿编辑时间")
+		}
+		var savedAt int64
+		if err := txs.tdb.Raw(`SELECT coalesce((SELECT saved_at FROM post_drafts WHERE post_id = ?), 0)`, in.Id).Find(&savedAt); err != nil {
+			return err
+		}
+		if savedAt >= in.DraftTime {
+			return nil
+		}
+		if in.Source == p.Source {
+			txs.tdb.MustExec(`DELETE FROM post_drafts WHERE post_id = ?`, in.Id)
+			return nil
+		}
+		txs.tdb.MustExec(`
+			INSERT INTO post_drafts (post_id, source, saved_at)
+			VALUES (?, ?, ?)
+			ON CONFLICT(post_id) DO UPDATE SET source = excluded.source, saved_at = excluded.saved_at
+		`, in.Id, in.Source, in.DraftTime)
+		return nil
+	})
+}
+
 type _PostContentCacheKey struct {
 	ID      int64
 	Options string
@@ -764,7 +836,8 @@ func (s *Service) UpdatePost(ctx context.Context, in *proto.UpdatePostRequest) (
 
 	s.MustTxCall(func(txs *Service) error {
 		p := models.Post{ID: in.Post.Id}
-		res := txs.tdb.Model(p).Where(`modified=?`, in.Post.Modified).MustUpdateMap(m)
+		stmt := txs.tdb.Model(p).Where(`modified=? AND user_id=?`, in.Post.Modified, oldPost.UserID)
+		res := stmt.MustUpdateMap(m)
 		rowsAffected, err := res.RowsAffected()
 		if err != nil || rowsAffected != 1 {
 			op := models.Post{ID: in.Post.Id}
@@ -772,6 +845,9 @@ func (s *Service) UpdatePost(ctx context.Context, in *proto.UpdatePostRequest) (
 			return status.Errorf(codes.Aborted, "update failed, modified conflict: %v (modified: %v)", err, op.Modified)
 		}
 
+		if hasSource {
+			txs.tdb.MustExec(`DELETE FROM post_drafts WHERE post_id = ?`, p.ID)
+		}
 		if optDerived != nil {
 			txs.updateObjectTags(p.ID, optDerived.Tags)
 			txs.updateReferences(ctx, int32(p.ID), &oldPost.Citations, optDerived.References)
@@ -875,6 +951,7 @@ func (s *Service) DeletePost(ctx context.Context, in *proto.DeletePostRequest) (
 
 	s.MustTxCall(func(txs *Service) error {
 		txs.tdb.Where(`id=?`, in.Id).MustFind(&p)
+		txs.tdb.MustExec(`DELETE FROM post_drafts WHERE post_id = ?`, p.ID)
 		txs.tdb.Model(&p).MustDelete()
 		txs.deletePostComments(ctx, int64(in.Id))
 		txs.deletePostTags(ctx, int64(in.Id))
@@ -895,35 +972,36 @@ func (s *Service) PreviewPost(ctx context.Context, in *proto.PreviewPostRequest)
 	user.MustNotBeGuest(ctx)
 
 	out := proto.PreviewPostResponse{}
+	if in.SaveDraft {
+		if in.Save || in.Id <= 0 || in.Type != `markdown` {
+			return nil, status.Error(codes.InvalidArgument, "无效的草稿预览请求")
+		}
+		if err := s.savePreviewDraft(ctx, in); err != nil {
+			return nil, err
+		}
+	}
 
 	ctx = assets.With(ctx, &out.Paths, fmt.Sprintf(`/%d/`, in.Id))
 
 	content, err := s.renderMarkdown(ctx, markdownPost, true, int64(in.Id), 0, in.Type, in.Source, models.PostMeta{}, co.For(co.PreviewPost), s.isPostPublic(ctx, int(in.Id)))
 	if err != nil {
+		if in.SaveDraft {
+			out.PreviewError = err.Error()
+			return &out, nil
+		}
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 	out.Html = content
 
 	source, err := s.getPostSourceCached(ctx, int64(in.Id))
 	if err != nil {
+		if in.SaveDraft {
+			out.PreviewError = err.Error()
+			return &out, nil
+		}
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
-
-	// 不太清楚这个 check lines 参数是干啥的。
-	diffs := diffmatchpatch.New().DiffMain(source, in.Source, true)
-	var buf bytes.Buffer
-	for _, diff := range diffs {
-		text := html.EscapeString(diff.Text)
-		switch diff.Type {
-		case diffmatchpatch.DiffInsert:
-			fmt.Fprint(&buf, `<ins>`, text, `</ins>`)
-		case diffmatchpatch.DiffDelete:
-			fmt.Fprint(&buf, `<del>`, text, `</del>`)
-		case diffmatchpatch.DiffEqual:
-			fmt.Fprint(&buf, text)
-		}
-	}
-	out.Diff = buf.String()
+	out.Diff = diffPostSource(source, in.Source)
 
 	// 自动保存。
 	if in.Save {
@@ -949,6 +1027,23 @@ func (s *Service) PreviewPost(ctx context.Context, in *proto.PreviewPostRequest)
 	}
 
 	return &out, nil
+}
+
+func diffPostSource(source, updated string) string {
+	diffs := diffmatchpatch.New().DiffMain(source, updated, true)
+	var buf bytes.Buffer
+	for _, diff := range diffs {
+		text := html.EscapeString(diff.Text)
+		switch diff.Type {
+		case diffmatchpatch.DiffInsert:
+			fmt.Fprint(&buf, `<ins>`, text, `</ins>`)
+		case diffmatchpatch.DiffDelete:
+			fmt.Fprint(&buf, `<del>`, text, `</del>`)
+		case diffmatchpatch.DiffEqual:
+			fmt.Fprint(&buf, text)
+		}
+	}
+	return buf.String()
 }
 
 // updateLastPostTime updates last_post_time in options.
@@ -1729,6 +1824,8 @@ func (s *Service) SetPostUserID(ctx context.Context, in *proto.SetPostUserIDRequ
 			`user_id`:  in.UserId,
 			`category`: newCategory,
 		})
+
+		s.tdb.MustExec(`DELETE FROM post_drafts WHERE post_id = ?`, p.ID)
 
 		// 修改权限列表。
 		// 1. 把新作者从已有权限中删去（如果有的话）

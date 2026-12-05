@@ -309,8 +309,13 @@ message PreviewPostRequest {
 
 	// 自动保存？
 	bool save = 4;
-	// 如果需要自动保存，需要提供这个参数。
+	// 保存正文或临时草稿时，提供编辑器中的文章修改时间。
 	int32 modified_at = 5;
+
+	// 是否保存临时草稿。
+	bool save_draft = 6;
+	// 本次编辑时间，Unix 毫秒。
+	int64 draft_time = 7;
 }
 
 message PreviewPostResponse {
@@ -323,6 +328,22 @@ message PreviewPostResponse {
 	// TODO 即便不自动保存，也应该返回 title
 	string title = 4;
 	int32 updated_at = 5;
+	string preview_error = 7;
+}
+
+message GetPostDraftRequest {
+	int32 post_id = 1;
+}
+
+message DiscardPostDraftRequest {
+	int32 post_id = 1;
+}
+
+message PostDraft {
+	string source = 1;
+	// 草稿编辑时间，Unix 毫秒。
+	int64 saved_at = 3;
+	string diff = 5;
 }
 
 message CreateStylingPageRequest {

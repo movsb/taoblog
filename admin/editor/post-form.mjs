@@ -11,8 +11,13 @@ export class PostFormUI {
 		this._form = document.querySelector('#main');
 		/** @type {HTMLDivElement} */
 		this._editorContainer = document.querySelector('#editor-container');
+		this._draftRequests = Promise.resolve();
+		this._draftDialog = document.querySelector('#post-draft');
+		this._draftStatus = document.querySelector('#post-draft-status');
+		this._savingPost = false;
 		this._previewRequestID = 0;
 		this._sourceVersion = 0;
+		this._draftTime = Date.now();
 		/** @type {HTMLInputElement} */
 		this._files = this._form.querySelector('#files');
 		/** @type {HTMLButtonElement} */
@@ -362,7 +367,54 @@ export class PostFormUI {
 	}
 
 	_handleSourceChanged = (content) => {
-		this.updatePreview(content);
+		this._draftRequests = this._draftRequests.then(() => {
+			if (this._savingPost || this._draftDialog.open || content !== this.source) { return; }
+			return this.updatePreview(content, true);
+		});
+	}
+
+	showDraftRecovery(draft) {
+		if (!draft?.saved_at) { return; }
+
+		const dialog = this._draftDialog;
+		const time = dialog.querySelector('time');
+		const savedAt = new Date(Number(draft.saved_at));
+		time.dateTime = savedAt.toISOString();
+		dialog.querySelector('pre').innerHTML = draft.diff ?? '';
+
+		const restore = dialog.querySelector('[name=restore]');
+		const discard = dialog.querySelector('[name=discard]');
+		dialog.addEventListener('cancel', event => event.preventDefault());
+		dialog.addEventListener('keydown', event => {
+			if (event.key !== 'Escape') { return; }
+			event.preventDefault();
+			event.stopPropagation();
+		});
+		restore.addEventListener('click', () => {
+			const source = draft.source ?? '';
+			if (this.editor) {
+				this.editor.setContent(source);
+			} else {
+				this.elemSource.value = source;
+			}
+			this._setContentChanged(true);
+			dialog.close();
+			this.updatePreview(this.source);
+		});
+		discard.addEventListener('click', async () => {
+			restore.disabled = discard.disabled = true;
+			const error = dialog.querySelector('[role=alert]');
+			error.textContent = '';
+			try {
+				await PostManagementAPI.discardPostDraft(TaoBlog.post_id);
+				dialog.close();
+			} catch (e) {
+				error.textContent = '丢弃草稿失败：' + e;
+				restore.disabled = discard.disabled = false;
+			}
+		});
+		dialog.showModal();
+		dialog.querySelector(':focus')?.blur();
 	}
 
 	// 小屏幕下使编辑区域占满屏幕。
@@ -395,7 +447,10 @@ export class PostFormUI {
 	}
 
 	_setContentChanged(b) {
-		if (b) { this._sourceVersion++; }
+		if (b) {
+			this._sourceVersion++;
+			this._draftTime = Date.now();
+		}
 		this._contentChanged = b;
 	}
 
@@ -404,7 +459,7 @@ export class PostFormUI {
 		this._form.addEventListener('submit', async e => {
 			e.preventDefault();
 			e.stopPropagation();
-			if (submit.disabled || !this._form.reportValidity()) { return; }
+			if (submit.disabled || this._draftDialog.open || !this._form.reportValidity()) { return; }
 			await this._handleSubmit(submit);
 		});
 	}
@@ -415,11 +470,16 @@ export class PostFormUI {
 	async _handleSubmit(submitButton) {
 		try {
 			submitButton.disabled = true;
+			this._savingPost = true;
+			this._form.inert = true;
+			await this._draftRequests;
 			await this._updatePost();
 			this._setContentChanged(false);
 			window.location = `/${TaoBlog.post_id}/`;
 		} catch(e) {
 			submitButton.disabled = false;
+			this._savingPost = false;
+			this._form.inert = false;
 			alert('更新失败：' + e);
 		}
 	}
@@ -430,7 +490,7 @@ export class PostFormUI {
 	async triggerSubmit() {
 		/** @type {HTMLInputElement} */
 		const submit = this._form.querySelector('input[type=submit]');
-		if(submit.disabled) { return; }
+		if(submit.disabled || this._draftDialog.open) { return; }
 
 		this._form.requestSubmit(submit);
 	}
@@ -519,8 +579,9 @@ export class PostFormUI {
 	/**
 	 *
 	 * @param {string} content
+	 * @param {boolean} saveDraft
 	 */
-	async updatePreview(content) {
+	async updatePreview(content, saveDraft = false) {
 		const id = TaoBlog.post_id;
 		const post = TaoBlog.posts[id];
 		const requestID = ++this._previewRequestID;
@@ -529,16 +590,30 @@ export class PostFormUI {
 		const isCurrentPreview = () => requestID === this._previewRequestID && isCurrentSource();
 
 		try {
-			const rsp = await PostManagementAPI.previewPost(id, post.source_type, content);
+			const rsp = await PostManagementAPI.previewPost(
+				id, post.source_type, content,
+				saveDraft, post.modified, this._draftTime,
+			);
+			if (saveDraft) {
+				this._draftStatus.hidden = true;
+			}
 
 			// 新请求或新输入都能使旧响应失效，包括尚处于防抖等待中的输入。
 			if (!isCurrentPreview()) { return; }
+			if (rsp.preview_error) {
+				this.setPreview(rsp.preview_error, false);
+				return;
+			}
 			this.setPreview(rsp.html, true);
 			this.setDiff(rsp.diff);
 			this._updateReferencedFiles(rsp.paths || []);
 			this._pathsInUse = rsp.paths || [];
 			this._fileManager.updateUsedFilesList();
 		} catch (e) {
+			if (saveDraft) {
+				this._draftStatus.textContent = '草稿自动保存失败：' + e;
+				this._draftStatus.hidden = false;
+			}
 			if (isCurrentPreview()) { this.setPreview(e, false); }
 		}
 	};
@@ -753,6 +828,7 @@ export class PostFormUI {
 		let debouncing = undefined;
 		if (this.editor) { // tinymde
 			this.editor.addEventListener('change', (e)=>{
+				if (this._draftDialog.open) { return; }
 				this._setContentChanged(true);
 				clearTimeout(debouncing);
 				debouncing = setTimeout(() => {
@@ -762,6 +838,7 @@ export class PostFormUI {
 		} else {
 			// textarea
 			this.elemSource.addEventListener('input', ()=>{
+				if (this._draftDialog.open) { return; }
 				this._setContentChanged(true);
 				clearTimeout(debouncing);
 				debouncing = setTimeout(() => {

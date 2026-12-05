@@ -142,13 +142,17 @@ class PostManagementAPI
 	 * @property {string} html
 	 * @property {string} diff
 	 * @property {string[]} paths
+	 * @property {string} [preview_error]
 	 * 
 	 * @param {number} id 
 	 * @param {string} type 
 	 * @param {string} source 
+	 * @param {boolean} [saveDraft]
+	 * @param {number} [modifiedAt]
+	 * @param {number} [draftTime]
 	 * @returns {Promise<PreviewResponse>}
 	 */
-	static async previewPost(id, type, source) {
+	static async previewPost(id, type, source, saveDraft = false, modifiedAt, draftTime) {
 		let path = `/v3/posts:preview`;
 		let rsp = await fetch(path, {
 			method: 'POST',
@@ -159,7 +163,19 @@ class PostManagementAPI
 				id: id,
 				type: type,
 				source: source,
+				save_draft: saveDraft,
+				modified_at: modifiedAt,
+				draft_time: draftTime,
 			})
+		});
+		return await decodeResponse(rsp);
+	}
+
+	static async discardPostDraft(id) {
+		const rsp = await fetch(`/v3/posts/${id}/draft:discard`, {
+			method: 'POST',
+			headers: {'Content-Type': 'application/json'},
+			body: JSON.stringify({}),
 		});
 		return await decodeResponse(rsp);
 	}

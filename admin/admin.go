@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/movsb/taoblog/cmd/config"
 	"github.com/movsb/taoblog/gateway"
@@ -486,9 +487,14 @@ func (a *Admin) getCategory(w http.ResponseWriter, r *http.Request) {
 }
 
 type EditorData struct {
-	User *user.User
-	Post *proto.Post
-	Cats []*proto.Category
+	User  *user.User
+	Post  *proto.Post
+	Cats  []*proto.Category
+	Draft *proto.PostDraft
+}
+
+func (d *EditorData) DraftSavedAtRelative() string {
+	return utils.RelativeDate(time.UnixMilli(d.Draft.GetSavedAt()))
 }
 
 // 任何时候修改了此版本号都要记得同步 service/modules/renderers/image/table.go 文件的后端渲染代码。
@@ -513,6 +519,7 @@ func (a *Admin) getEditor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if pid, _ := strconv.Atoi(r.URL.Query().Get(`id`)); pid > 0 {
+		draft, draftErr := a.svc.GetPostDraft(r.Context(), &proto.GetPostDraftRequest{PostId: int32(pid)})
 		rsp, err := a.svc.GetPost(r.Context(), &proto.GetPostRequest{
 			Id: int32(pid),
 			GetPostOptions: &proto.GetPostOptions{
@@ -533,10 +540,15 @@ func (a *Admin) getEditor(w http.ResponseWriter, r *http.Request) {
 			utils.HTTPError(w, 400)
 			return
 		}
+		if draftErr != nil {
+			utils.HTTPError(w, http.StatusInternalServerError)
+			return
+		}
 		d := EditorData{
-			User: ac.User,
-			Post: rsp,
-			Cats: catsRsp.Categories,
+			Draft: draft,
+			User:  ac.User,
+			Post:  rsp,
+			Cats:  catsRsp.Categories,
 		}
 		a.executeTemplate(w, `editor.html`, &d)
 		return

@@ -249,6 +249,13 @@ service TaoBlog {
 			description: "是否公开文章。";
 		};
 	}
+	rpc GetPostDraft (GetPostDraftRequest) returns (PostDraft) {}
+	rpc DiscardPostDraft (DiscardPostDraftRequest) returns (google.protobuf.Empty) {
+		option (google.api.http) = {
+			post: "/v3/posts/{post_id=*}/draft:discard";
+			body: "*";
+		};
+	}
 	rpc PreviewPost (PreviewPostRequest) returns (PreviewPostResponse) {
 		option (google.api.http) = {
 			post: "/v3/posts:preview";
