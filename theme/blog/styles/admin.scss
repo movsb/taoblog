@@ -198,7 +198,7 @@ body.admin.editor {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px;
-		#editor-container, #preview-container, #diff-container {
+		#editor-container, #preview-container {
 			flex: 1;
 			min-width: 300px;
 			min-height: 45vh;
@@ -241,7 +241,7 @@ body.admin.editor {
 			}
 		}
 		&.stretch {
-			#preview-container, #diff-container, #editor-container {
+			#preview-container, #editor-container {
 				height: 100%;
 				max-height: 100%;
 				border: none;
@@ -252,7 +252,7 @@ body.admin.editor {
 			}
 		}
 
-		#preview-container, #diff-container {
+		#preview-container {
 			padding: var(--textarea-padding);
 			border: 1px solid var(--border-color);
 			border-radius: var(--border-radius);
@@ -268,9 +268,6 @@ body.admin.editor {
 					margin-top: 0;
 				}
 			}
-		}
-		#diff-container {
-			display: none;
 		}
 		.TinyMDE {
 			border: 1px solid var(--border-color);
@@ -296,15 +293,8 @@ body.admin.editor {
 	}
 
 	#post-draft {
-		padding: 1em;
 		max-width: min(40em, calc(100vw - 2em));
 		box-sizing: border-box;
-		> * {
-			margin: 0;
-		}
-		> * + * {
-			margin-top: 1em;
-		}
 		[role="alert"]:empty {
 			display: none;
 		}
@@ -314,6 +304,17 @@ body.admin.editor {
 			overflow-wrap: anywhere;
 			max-height: 50vh;
 			overflow-y: auto;
+		}
+	}
+	#post-diff {
+		width: fit-content;
+		max-width: calc(100% - 2em);
+		box-sizing: border-box;
+		#diff-container {
+			max-height: 65vh;
+			max-height: 65dvh;
+			overflow: auto;
+			overflow-wrap: anywhere;
 		}
 	}
 	#diff-container, #post-draft pre {

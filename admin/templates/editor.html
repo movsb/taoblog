@@ -54,19 +54,18 @@ TaoBlog.postDraft = {{ $.Draft }};
 						<textarea name="source" style="display: none;">{{$.Post.Source}}</textarea>
 					</div>
 					<div id="preview-container"></div>
-					<div id="diff-container"></div>
 				</div>
 				<div id="command-container">
 					<button type="button" class="insert-task-item">☑️ 插入任务列表</button>
 					<button type="button" class="insert-separator">✂️ 插入分隔线</button>
 					<button type="button" class="open-file-manager">📄 文件管理器</button>
+					<button type="button" class="show-diff">📝 显示变更</button>
 				</div>
 				<hr>
 				<p>
 					选项：
 					<label><input type="checkbox" id="toggle-wrap" checked autocomplete="off">自动折行</label>
 					<label><input type="checkbox" id="toggle-preview" checked autocomplete="off">显示预览</label>
-					<label><input type="checkbox" id="toggle-diff" autocomplete="off">显示变更</label>
 					<label><input type="checkbox" name="auto-indent" autocomplete="off">段落缩进</label>
 					<label><input type="checkbox" name="fullscreen" autocomplete="off">全屏编辑</label>
 				</p>
@@ -175,6 +174,11 @@ TaoBlog.postDraft = {{ $.Draft }};
 			<input type="submit" value="确定">
 		</div>
 	</form>
+</dialog>
+<dialog id="post-diff" aria-labelledby="post-diff-title">
+	<h2 id="post-diff-title">文章变更</h2>
+	<div id="diff-container"></div>
+	<p><button type="button" onclick="this.closest('dialog').close()">关闭</button></p>
 </dialog>
 <dialog name="file-manager">
 	<div class="wrapper">

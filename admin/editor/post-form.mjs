@@ -205,8 +205,8 @@ export class PostFormUI {
 		this.checkBoxWrap.addEventListener('click', e=>{
 			this.setWrap(e.target.checked);
 		});
-		this.checkBoxToggleDiff.addEventListener('click', e => {
-			this.showDiff(e.target.checked);
+		this._form.querySelector('.show-diff').addEventListener('click', () => {
+			this.showDiff();
 		})
 		this.elemIndent.addEventListener('click', ()=>{
 			this.setAutoIndent(this.autoIndent);
@@ -664,14 +664,13 @@ export class PostFormUI {
 	get elemSource()    { return this._form['source'];  }
 	get elemTime()      { return this._form['time'];    }
 	get elemPreviewContainer()  { return this._form.querySelector('#preview-container'); }
-	get elemDiffContainer()     { return this._form.querySelector('#diff-container'); }
+	get elemDiffContainer()     { return document.querySelector('#diff-container'); }
 	get elemType()      { return this._form['type'];    }
 	get elemStatus()    { return this._form['status'];  }
 	get elemSetACL()    { return this._form['set-acl']; }
 	get elemACLDialog() { return this._form.querySelector("[name='set-acl-dialog']"); }
 	get checkBoxTogglePreview()     { return this._form.querySelector('#toggle-preview'); }
 	get checkBoxWrap()              { return this._form.querySelector('#toggle-wrap'); }
-	get checkBoxToggleDiff()        { return this._form.querySelector('#toggle-diff'); }
 	get elemToc()       { return this._form['toc'];     }
 	get elemTop()       { return this._form['top'];     }
 	get elemIndent()    { return this._form['auto-indent']; }
@@ -890,7 +889,7 @@ export class PostFormUI {
 		if (show) { this.updatePreview(this.source); }
 	}
 	setWrap(wrap) {
-		const diffContainer = this._form.querySelector('#diff-container');
+		const diffContainer = this.elemDiffContainer;
 
 		if(wrap) {
 			this._editorContainer.classList.remove('no-wrap');
@@ -901,8 +900,9 @@ export class PostFormUI {
 		}
 		localStorage.setItem('editor-config-wrap', wrap?'1':'0');
 	}
-	showDiff(show) {
-		this.elemDiffContainer.style.display = show ? 'block' : 'none';
+	showDiff() {
+		document.querySelector('#post-diff').showModal();
+		this.updatePreview(this.source);
 	}
 	/**
 	 * https://x.com/passluo/status/1967501847457128693

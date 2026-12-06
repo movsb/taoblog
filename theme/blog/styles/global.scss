@@ -181,6 +181,17 @@ dialog {
 	background-color: var(--code-bg);
 	border: 1px solid var(--border-color);
 	border-radius: var(--border-radius);
+	padding: 1em;
+
+	// 内容间距统一由对话框控制，避免标题和段落的默认 margin 叠加。
+	&, > form {
+		> :not(dialog) {
+			margin: 0;
+		}
+		> :not(dialog):not([hidden]) ~ :not(dialog):not([hidden]) {
+			margin-top: 1em;
+		}
+	}
 }
 
 @keyframes spin {
