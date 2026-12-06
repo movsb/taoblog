@@ -15,7 +15,9 @@ import (
 )
 
 func main() {
-	rsp := utils.Must1(http.Get(`http://ftp.apnic.net/apnic/stats/apnic/delegated-apnic-latest`))
+	req := utils.Must1(http.NewRequest(`GET`, `http://ftp.apnic.net/apnic/stats/apnic/delegated-apnic-latest`, nil))
+	req.Header.Add(`User-Agent`, ` curl`)
+	rsp := utils.Must1(http.DefaultClient.Do(req))
 	defer rsp.Body.Close()
 
 	if rsp.StatusCode != 200 {
