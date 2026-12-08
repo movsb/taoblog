@@ -312,7 +312,6 @@ export class PostFormUI {
 		setTimeout(() => this.updatePreview(this.source), 0);
 
 		this._refreshFileList();
-		this._handleWindowResize();
 
 		this._files.addEventListener('change', async (e)=>{
 			this._handleSelectFiles(this._files.files);
@@ -390,23 +389,6 @@ export class PostFormUI {
 		});
 		dialog.showModal();
 		dialog.querySelector(':focus')?.blur();
-	}
-
-	// 小屏幕下使编辑区域占满屏幕。
-	_handleWindowResize() {
-		if(!('ontouchstart' in window)) { return; }
-		const wv = window.visualViewport;
-		/** @type {HTMLDivElement} */
-		const ec = this._editorContainer;
-		wv?.addEventListener('resize', ()=> {
-			if(wv.width < 500 && wv.height < 500 && document.activeElement?.closest('#editor-container')) {
-				ec.classList.add('stretch');
-				ec.style.height = `${wv.height}px`;
-			} else {
-				ec.classList.remove('stretch');
-				ec.style.removeProperty('height');
-			}
-		});
 	}
 
 	initFrom(p) {

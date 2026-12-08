@@ -350,25 +350,6 @@ body.admin.editor {
 
 		}
 
-		// 手机键盘弹出时让编辑区占满可用空间。
-		#editor-container.stretch {
-			position: fixed;
-			inset: 0;
-			background-color: var(--color-bg);
-			max-height: unset;
-			height: 100vh;
-			height: 100dvh;
-			z-index: 100;
-			.TinyMDE {
-				border: none;
-				// 总是成为滚动元素。
-				// 没生效，注释掉。
-				// overflow: scroll;
-				// 防止滚动到末尾时把滚动事件向外传递，
-				// 这会导致滚动时误触发“键盘收起”动作。
-				overscroll-behavior: contain;
-			}
-		}
 
 		#preview-container {
 			padding: var(--textarea-padding);
@@ -794,15 +775,12 @@ body.admin.editor {
 			max-height: none;
 			background: var(--color-bg);
 		}
-		#editor-container:not(.stretch) { position: relative; }
-		#editor-container.stretch { height: 100dvh; min-height: 0; }
+		#editor-container { position: relative; }
 		#preview-container { padding: 16px; border-radius: 10px; }
 		.TinyMDE, textarea { padding: 16px; border-radius: 10px; border: 1px solid var(--border-color); }
 		.TinyMDE { overflow: auto; line-height: 1.6; }
 		textarea { resize: none; }
-		#editor-container.stretch .TinyMDE { border: 0; border-radius: 0; }
 	}
-	#editor-container.stretch { background: var(--color-bg); }
 
 	#command-container {
 		display: flex;
@@ -917,12 +895,19 @@ body.admin.editor {
 			.geo label + label { margin-top: 8px; }
 		}
 	}
+
+	// Avoid mobile browsers zooming into small editable text on focus.
+	@media (hover: none) and (pointer: coarse) {
+		#editor-container .TinyMDE, #editor-container textarea {
+			font-size: max(16px, var(--font-size));
+		}
+	}
+
 	@media (max-width: 700px) {
 		padding: 12px 12px 20px;
 		#container {
 			flex-direction: column;
 			#editor-container, #preview-container { flex: 1; min-height: 0; height: auto; }
-			#editor-container.stretch { height: 100dvh; min-height: 0; }
 			.TinyMDE, textarea, #preview-container { padding: 12px; }
 		}
 		.post-settings { padding: 12px; .settings-grid { grid-template-columns: 1fr; } }
