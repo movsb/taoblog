@@ -51,6 +51,7 @@ document.getElementById('change-nickname').addEventListener('click', async () =>
 			return;
 		}
 		elem.textContent = name;
+		document.getElementById('profile-name').textContent = name;
 	}
 });
 
@@ -79,7 +80,7 @@ document.getElementById('change-email').addEventListener('click', async () => {
 
 /** @type {HTMLImageElement} */
 const avatarImg = document.getElementById('avatar');
-avatarImg.addEventListener('click', () => {
+document.querySelector('.avatar-button').addEventListener('click', () => {
 	/** @type {HTMLInputElement} */
 	const file = document.getElementById('avatar-file');
 	file.onchange = async () => {
@@ -125,4 +126,16 @@ avatarImg.addEventListener('click', () => {
 		}
 	};
 	file.click();
+});
+document.getElementById('copy-calendar').addEventListener('click', async () => {
+	const input = document.getElementById('calendar-url');
+	const status = document.getElementById('profile-status');
+	try {
+		await navigator.clipboard.writeText(input.value);
+		status.textContent = '日历订阅链接已复制。';
+	} catch (e) {
+		input.focus();
+		input.select();
+		status.textContent = '无法自动复制，请复制已选中的链接。';
+	}
 });
