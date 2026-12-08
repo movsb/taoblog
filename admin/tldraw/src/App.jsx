@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Tldraw, getSnapshot, useEditor } from 'tldraw'
 import 'tldraw/tldraw.css'
 import './App.css'
+import { getLocalAssetUrls } from './assets.js'
+
+const assetUrls = getLocalAssetUrls(import.meta.env?.DEV ? window.location.href : import.meta.url);
 
 function SnapshotToolbar() {
 	const editor = useEditor();
@@ -103,7 +106,8 @@ export default function App({snapshotJSON, saveSnapshot, close}) {
 	return (
 		<div className='tldraw-app'>
 			<Tldraw
-				inferDarkMode
+				assetUrls={assetUrls}
+				colorScheme='system'
 				snapshot={JSON.parse(snapshotJSON ?? '{}')}
 				onMount={ed => {
 					ed.__saveSnapshot = saveSnapshot;

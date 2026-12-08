@@ -19,8 +19,8 @@
 }
 
 .share-buttons button {
-	background-color: var(--color-selected);
-	color: white;
+	background-color: var(--tl-color-selected);
+	color: var(--tl-color-selected-contrast);
 	border-radius: 4px;
 	/* border: none; */
 	padding: 4px 8px;
