@@ -1,7 +1,7 @@
 const commentHTML = `<div id="comments">
 <!--评论标题 -->
 <div id="comment-title">
-	文章评论
+	评论
 	<span class="item"><span class="total">0</span></span>
 	<a class="post-comment item pointer" aria-expanded="false" aria-controls="comment-form-div" onclick="comment.toggle_reply(0)">发表评论</a>
 	<span class="right item login-panel">
