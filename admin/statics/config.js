@@ -291,6 +291,7 @@ formNotify.onsubmit = async(e) => {
 			updateConfig('notify.bark.token', formNotify.elements['bark_token'].value),
 			updateConfig('notify.mailer.server', formNotify.elements['mail_server'].value),
 			updateConfig('notify.mailer.account', formNotify.elements['mail_account'].value),
+			updateConfig('notify.mailer.from', formNotify.elements['mail_from'].value),
 			updateConfig('notify.mailer.password', formNotify.elements['mail_password'].value),
 		];
 		const responses = await Promise.allSettled(requests);

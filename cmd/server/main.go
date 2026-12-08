@@ -524,7 +524,7 @@ func (s *Server) createNotifyService(ctx context.Context, db *taorm.DB, cfg *con
 		if m.Server == `` || m.Account == `` {
 			return nil
 		}
-		return mailer.NewMailer(m.Server, m.Account, m.Password)
+		return mailer.NewMailer(m.Server, m.Account, m.Password, m.From)
 	})
 	options = append(options, notify.WithMailer(func() mailer.MailSender {
 		// 始终返回“有效”的邮件发送器———会先放到队列中。

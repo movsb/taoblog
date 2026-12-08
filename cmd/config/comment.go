@@ -40,8 +40,10 @@ func (c *NotificationBarkConfig) BeforeSet(paths Segments, obj any) error {
 type NotificationMailerConfig struct {
 	// 服务器地址。形如：smtp.example.com:465
 	Server string `json:"server" yaml:"server"`
-	// 帐户名。通常是邮件地址。
+	// SMTP 登录账号，不一定是邮件地址。
 	Account string `json:"account" yaml:"account"`
+	// 发件地址。留空时使用登录账号，兼容旧配置。
+	From string `json:"from" yaml:"from"`
 	// 密码。
 	Password string `json:"password" yaml:"password"`
 }
@@ -58,6 +60,8 @@ func (c *NotificationMailerConfig) BeforeSet(paths Segments, obj any) error {
 			new.Server = obj.(string)
 		case `account`:
 			new.Account = obj.(string)
+		case `from`:
+			new.From = obj.(string)
 		case `password`:
 			new.Password = obj.(string)
 		}
@@ -71,9 +75,9 @@ func (c *NotificationMailerConfig) BeforeSet(paths Segments, obj any) error {
 			return fmt.Errorf(`主机或者端口不正确：%q`, new.Server)
 		}
 	}
-	if new.Account != "" {
-		if !utils.IsEmail(new.Account) {
-			return fmt.Errorf(`看起来不是正确的邮件地址：%q`, new.Account)
+	if new.From != "" {
+		if !utils.IsEmail(new.From) {
+			return fmt.Errorf(`看起来不是正确的邮件地址：%q`, new.From)
 		}
 	}
 	_ = new.Password

@@ -22,15 +22,20 @@ type MailSender interface {
 type Mailer struct {
 	server             string
 	username, password string
+	from               string
 	auth               smtp.Auth
 }
 
-func NewMailer(server string, username, password string) Mailer {
+func NewMailer(server string, username, password, from string) Mailer {
+	if from == `` {
+		from = username
+	}
 	host, _, _ := net.SplitHostPort(server)
 	return Mailer{
 		server:   server,
 		username: username,
 		password: password,
+		from:     from,
 		auth:     smtp.PlainAuth(``, username, password, host),
 	}
 }
@@ -49,9 +54,9 @@ func encode(s string) string {
 }
 
 func (c Mailer) Send(subject, body string, fromName string, tos []User) error {
-	mailBody := writeBody(subject, body, User{Name: fromName, Address: c.username}, tos)
+	mailBody := writeBody(subject, body, User{Name: fromName, Address: c.from}, tos)
 	to := utils.Map(tos, func(u User) string { return u.Address })
-	err := smtp.SendMail(c.server, c.auth, c.username, to, mailBody)
+	err := smtp.SendMail(c.server, c.auth, c.from, to, mailBody)
 	// fix for qq mail
 	if err != nil {
 		if strings.HasSuffix(err.Error(), "\x00\x00\x00\x1a\x00\x00\x00") {
@@ -103,7 +108,7 @@ const (
 )
 
 type _Message struct {
-	// From Address 始终使用 username
+	// 发件地址由发送器配置决定。
 	FromName string
 	Tos      []User
 	Subject  string

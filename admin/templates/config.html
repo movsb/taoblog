@@ -239,8 +239,12 @@ div.menu-row .menu-actions {
 					<input type="text" name="mail_server" id="mail_server" placeholder="smtp.example.com:465" value="{{$n.Mailer.Server}}">
 				</p>
 				<p>
-					<label for="mail_account">账号：</label>
-					<input type="text" name="mail_account" id="mail_account" placeholder="momo@example.com" value="{{$n.Mailer.Account}}">
+					<label for="mail_account">登录账号：</label>
+					<input type="text" name="mail_account" id="mail_account" placeholder="SMTP 登录账号" value="{{$n.Mailer.Account}}">
+				</p>
+				<p>
+					<label for="mail_from">发件地址：</label>
+					<input type="email" name="mail_from" id="mail_from" placeholder="留空时使用登录账号" value="{{$n.Mailer.From}}">
 				</p>
 				<p>
 					<label for="mail_password">密码：</label>
