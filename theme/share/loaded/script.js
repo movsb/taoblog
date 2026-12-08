@@ -5,20 +5,19 @@ document.addEventListener('DOMContentLoaded', () => {
 		const toggle = article.querySelector('.tweet-toggle');
 		if (!content || !toggle) { return; }
 		let expanded = false;
+		// 仅初始化时计算，避免移动端工具栏伸缩触发重新折叠。
+		const children = Array.from(content.children);
+		const top = content.getBoundingClientRect().top;
+		const limit = document.documentElement.clientHeight * .7;
+		// 用实际位置累计高度，包含段落之间折叠后的 margin。
+		const cutoff = children.findIndex(child => {
+			if (!child.getClientRects().length) { return false; }
+			return child.getBoundingClientRect().bottom - top > limit;
+		});
+		const remaining = cutoff < 0 ? [] : children.slice(cutoff);
+		toggle.hidden = cutoff < 0;
 		const update = () => {
-			const children = Array.from(content.children);
-			children.forEach(child => child.classList.remove('tweet-overflow'));
-			const top = content.getBoundingClientRect().top;
-			const limit = document.documentElement.clientHeight * .7;
-			// 用实际位置累计高度，包含段落之间折叠后的 margin。
-			const cutoff = children.findIndex(child => {
-				if (!child.getClientRects().length) { return false; }
-				return child.getBoundingClientRect().bottom - top > limit;
-			});
-			toggle.hidden = cutoff < 0;
-			if (!expanded && cutoff >= 0) {
-				children.slice(cutoff).forEach(child => child.classList.add('tweet-overflow'));
-			}
+			remaining.forEach(child => child.classList.toggle('tweet-overflow', !expanded));
 			toggle.setAttribute('aria-expanded', String(expanded));
 			toggle.textContent = expanded ? '收起' : '展开剩余内容';
 		};
@@ -31,10 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 		});
 		update();
-		new ResizeObserver(update).observe(content);
-		content.addEventListener('load', update, true);
-		window.addEventListener('resize', update);
-		document.fonts.ready.then(update);
 	});
 }, {once: true});
 
