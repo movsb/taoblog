@@ -16,7 +16,7 @@ import (
 )
 
 type MailSender interface {
-	Send(subject, body string, fromName string, tos []User) error
+	Send(ctx context.Context, subject, body string, fromName string, tos []User) error
 }
 
 type Mailer struct {
@@ -53,10 +53,11 @@ func encode(s string) string {
 	return mime.BEncoding.Encode(`utf-8`, string(s))
 }
 
-func (c Mailer) Send(subject, body string, fromName string, tos []User) error {
+// Send 直接发送，并在上下文结束时关闭连接。
+func (c Mailer) Send(ctx context.Context, subject, body string, fromName string, tos []User) error {
 	mailBody := writeBody(subject, body, User{Name: fromName, Address: c.from}, tos)
 	to := utils.Map(tos, func(u User) string { return u.Address })
-	err := smtp.SendMail(c.server, c.auth, c.from, to, mailBody)
+	err := c.sendMailContext(ctx, to, mailBody)
 	// fix for qq mail
 	if err != nil {
 		if strings.HasSuffix(err.Error(), "\x00\x00\x00\x1a\x00\x00\x00") {
@@ -122,8 +123,8 @@ func (n *MailerLogger) SetPullInterval(d time.Duration) {
 	n.pullInterval = d
 }
 
-func (n *MailerLogger) Send(subject, body string, fromName string, tos []User) error {
-	n.store.CreateLog(context.Background(), ty, sty, 1, _Message{
+func (n *MailerLogger) Send(ctx context.Context, subject, body string, fromName string, tos []User) error {
+	n.store.CreateLog(ctx, ty, sty, 1, _Message{
 		FromName: fromName,
 		Tos:      tos,
 		Subject:  subject,
@@ -144,7 +145,7 @@ func (n *MailerLogger) process(ctx context.Context) {
 				time.Sleep(n.pullInterval)
 				continue
 			}
-			if err := mailer.Send(msg.Subject, msg.Body, msg.FromName, msg.Tos); err != nil {
+			if err := mailer.Send(ctx, msg.Subject, msg.Body, msg.FromName, msg.Tos); err != nil {
 				log.Println(`MailError:`, err)
 
 				// 有些错误不可重试

@@ -256,8 +256,25 @@ div.menu-row .menu-actions {
 	<p>
 		<input type="submit" class="bold" value="保存">
 		<span id="save-notify-icon"></span>
+		<button type="button" id="test-mail">测试...</button>
 	</p>
 </form>
+
+<dialog id="test-mail-dialog" aria-labelledby="test-mail-title">
+	<form id="test-mail-form">
+		<h2 id="test-mail-title">测试邮件发送</h2>
+		<p>使用当前填写的邮件配置发送测试邮件，无需先保存。</p>
+		<p>
+			<label for="test-mail-to">收件地址：</label>
+			<input type="email" id="test-mail-to" name="to" required autocomplete="email">
+		</p>
+		<p id="test-mail-status" role="status" aria-live="polite"></p>
+		<p>
+			<button type="submit" id="test-mail-send">发送测试邮件</button>
+			<button type="button" id="test-mail-close">关闭</button>
+		</p>
+	</form>
+</dialog>
 
 <hr>
 

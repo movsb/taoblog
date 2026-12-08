@@ -61,7 +61,7 @@ func (n *Notify) SendEmail(ctx context.Context, in *proto.SendEmailRequest) (*pr
 		}
 	})
 
-	err := m.Send(in.Subject, in.Body, in.FromName, users)
+	err := m.Send(ctx, in.Subject, in.Body, in.FromName, users)
 
 	return &proto.SendEmailResponse{}, err
 }

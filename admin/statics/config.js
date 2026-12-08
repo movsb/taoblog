@@ -339,3 +339,51 @@ formBackupR2.onsubmit = async(e) => {
 		saveIcon.classList.remove('icon-loading');
 	}
 };
+
+/** @type {HTMLDialogElement} */
+const testMailDialog = document.getElementById('test-mail-dialog');
+/** @type {HTMLFormElement} */
+const testMailForm = document.getElementById('test-mail-form');
+const testMailStatus = document.getElementById('test-mail-status');
+const testMailSend = document.getElementById('test-mail-send');
+let testingMail = false;
+document.getElementById('test-mail').onclick = () => {
+	if (!testingMail) {
+		testMailStatus.textContent = '';
+	}
+	testMailDialog.showModal();
+};
+document.getElementById('test-mail-close').onclick = () => testMailDialog.close();
+testMailForm.onsubmit = async (e) => {
+	e.preventDefault();
+	if (testingMail) return;
+	testingMail = true;
+	testMailSend.disabled = true;
+	testMailStatus.textContent = '正在连接邮件服务器并发送，请稍候...';
+	testMailStatus.setAttribute('aria-busy', 'true');
+	const to = testMailForm.elements['to'].value.trim();
+	try {
+		const response = await fetch(new URL('config/test-mail', location.href), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({
+				to,
+				config: {
+					server: formNotify.elements['mail_server'].value,
+					account: formNotify.elements['mail_account'].value,
+					password: formNotify.elements['mail_password'].value,
+					from: formNotify.elements['mail_from'].value,
+				},
+			}),
+		});
+		const result = await response.json();
+		if (!response.ok) throw new Error(result.error || '请求失败');
+		testMailStatus.textContent = `发送成功：邮件服务器已接受发往 ${to} 的测试邮件，请检查收件箱或垃圾邮件。`;
+	} catch (error) {
+		testMailStatus.textContent = `发送失败：${error.message || error}`;
+	} finally {
+		testingMail = false;
+		testMailSend.disabled = false;
+		testMailStatus.setAttribute('aria-busy', 'false');
+	}
+};

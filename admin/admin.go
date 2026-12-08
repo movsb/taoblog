@@ -141,6 +141,7 @@ func (a *Admin) Handler() http.Handler {
 	m.HandleFunc(`POST /logout`, a.postLogout)
 
 	m.Handle(`GET /config`, a.requireLogin(a.getConfig))
+	m.Handle(`POST /config/test-mail`, a.requireLogin(a.postTestMail))
 	m.Handle(`GET /profile`, a.requireLogin(a.getProfile))
 	m.Handle(`GET /editor`, a.requireLogin(a.getEditor))
 	m.Handle(`GET /reorder`, a.requireLogin(a.getReorder))
