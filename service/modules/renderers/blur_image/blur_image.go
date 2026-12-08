@@ -18,10 +18,9 @@ var _embed embed.FS
 var _root = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `blur_image`
-		dynamic.WithRoots(module, nil, nil, _embed, _root)
-		dynamic.WithScripts(module, `thumbhash/hash.js`, `script.js`)
+	dynamic.RegisterInit(`blur_image`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _root)
+		mod.WithScripts(`thumbhash/hash.js`, `script.js`)
 	})
 }
 

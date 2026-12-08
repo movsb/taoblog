@@ -84,8 +84,10 @@ func initModule(module string) *_Content {
 	return c
 }
 
-func WithRoots(module string, publicEmbed, publicRoot, privateEmbed, privateRoot fs.FS) {
-	c := initModule(module)
+func (m *Module) WithRoots(publicEmbed, publicRoot, privateEmbed, privateRoot fs.FS) {
+	reloadLock.Lock()
+	defer reloadLock.Unlock()
+	c := initModule(m.name)
 	c.private = utils.IIF(version.DevMode(), privateRoot, privateEmbed)
 	c.public = utils.IIF(version.DevMode(), publicRoot, publicEmbed)
 }
@@ -97,7 +99,10 @@ func filesExists(f fs.FS, paths ...string) {
 	}
 }
 
-func WithStyles(module string, paths ...string) {
+func (m *Module) WithStyles(paths ...string) {
+	reloadLock.Lock()
+	defer reloadLock.Unlock()
+	module := m.name
 	c := initModule(module)
 	c.styleFiles = paths
 
@@ -133,7 +138,10 @@ func WithStyles(module string, paths ...string) {
 	}
 }
 
-func WithScripts(module string, paths ...string) {
+func (m *Module) WithScripts(paths ...string) {
+	reloadLock.Lock()
+	defer reloadLock.Unlock()
+	module := m.name
 	c := initModule(module)
 	c.scriptFiles = paths
 
@@ -165,11 +173,11 @@ func WithScripts(module string, paths ...string) {
 }
 
 // 线程安全。
-func WithHandler(module string, handler http.Handler) {
+func (m *Module) WithHandler(handler http.Handler) {
 	reloadLock.Lock()
 	defer reloadLock.Unlock()
 
-	c := initModule(module)
+	c := initModule(m.name)
 	c.handler = handler
 
 	reloadAll.Store(true)
@@ -241,26 +249,41 @@ func initContents() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// Module 将动态资源配置绑定到注册时指定的模块名。
+type Module struct {
+	name string
+}
+
 var (
 	inits       []func()
+	initsLock   sync.Mutex
 	onceInits   sync.Once
-	initsCalled atomic.Bool
+	initsCalled bool
 )
 
-func RegisterInit(init func()) {
-	if initsCalled.Load() {
-		init()
-		reloadAll.Store(true)
+// RegisterInit 延迟配置模块；首次初始化之后的注册会立即执行。
+func RegisterInit(module string, init func(*Module)) {
+	run := func() { init(&Module{name: module}) }
+	initsLock.Lock()
+	if !initsCalled {
+		inits = append(inits, run)
+		initsLock.Unlock()
 		return
 	}
-	inits = append(inits, init)
+	initsLock.Unlock()
+	run()
+	reloadAll.Store(true)
 }
 
 func callInits() {
-	for _, init := range inits {
+	initsLock.Lock()
+	pending := inits
+	inits = nil
+	initsCalled = true
+	initsLock.Unlock()
+	for _, init := range pending {
 		init()
 	}
-	initsCalled.Store(true)
 }
 
 // 主题、扩展有变动的时候可以调用此方法更新动态内容。

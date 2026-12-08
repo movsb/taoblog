@@ -23,10 +23,10 @@ import (
 const module = `rss`
 
 func init() {
-	dynamic.RegisterInit(func() {
-		dynamic.WithRoots(module, nil, nil, _embed, _local)
-		dynamic.WithStyles(module, `style.css`)
-		dynamic.WithScripts(module, `script.js`)
+	dynamic.RegisterInit(module, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _local)
+		mod.WithStyles(`style.css`)
+		mod.WithScripts(`script.js`)
 	})
 }
 

@@ -32,11 +32,10 @@ var _pubEmbed embed.FS
 //go:generate sass --style compressed --no-source-map style.scss style.css
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `live-photo`
-		dynamic.WithRoots(module, _pubEmbed, _local, _embed, _local)
-		dynamic.WithStyles(module, `style.css`)
-		dynamic.WithScripts(module, `script.js`)
+	dynamic.RegisterInit(`live-photo`, func(mod *dynamic.Module) {
+		mod.WithRoots(_pubEmbed, _local, _embed, _local)
+		mod.WithStyles(`style.css`)
+		mod.WithScripts(`script.js`)
 	})
 }
 

@@ -34,11 +34,10 @@ var _embed embed.FS
 var _local = utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `image`
-		dynamic.WithRoots(module, nil, nil, _embed, _local)
-		dynamic.WithStyles(module, `style.css`)
-		dynamic.WithScripts(module, `script.js`)
+	dynamic.RegisterInit(`image`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _local)
+		mod.WithStyles(`style.css`)
+		mod.WithScripts(`script.js`)
 	})
 }
 

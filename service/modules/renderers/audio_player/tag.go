@@ -34,11 +34,10 @@ var _root = utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))
 //go:generate sass --style compressed --no-source-map style.scss style.css
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `media_tags`
-		dynamic.WithRoots(module, nil, nil, _embed, _root)
-		dynamic.WithStyles(module, `style.css`)
-		dynamic.WithScripts(module, `script.js`)
+	dynamic.RegisterInit(`media_tags`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _root)
+		mod.WithStyles(`style.css`)
+		mod.WithScripts(`script.js`)
 	})
 }
 

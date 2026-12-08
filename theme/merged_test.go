@@ -15,7 +15,9 @@ func TestMergedUsesRefreshedSnapshot(t *testing.T) {
 		"style.css": {Data: []byte("body{}")},
 	}}
 	m.prepare(`/style.css`)
-	dynamic.WithHandler(`merged-test`, http.NotFoundHandler())
+	dynamic.RegisterInit(`merged-test`, func(mod *dynamic.Module) {
+		mod.WithHandler(http.NotFoundHandler())
+	})
 	first := m.prepare(`/style.css`)
 	if !first.time.Equal(dynamic.ModTime()) {
 		t.Fatal(`合并内容未使用刷新后的修改时间`)

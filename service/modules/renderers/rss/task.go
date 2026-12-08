@@ -40,7 +40,9 @@ func NewTask(ctx context.Context, store utils.PluginStorage, invalidate func(pid
 	t.saveDebouncer = utils.NewDebouncer(time.Second*10, t.save)
 	go t.load()
 	go t.refresh(ctx)
-	dynamic.WithHandler(module, NewHandler(t))
+	dynamic.RegisterInit(module, func(mod *dynamic.Module) {
+		mod.WithHandler(NewHandler(t))
+	})
 	return t
 }
 

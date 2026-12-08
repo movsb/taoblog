@@ -11,10 +11,9 @@ import (
 )
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `encrypted`
-		dynamic.WithRoots(module, nil, nil, _embed, _local)
-		dynamic.WithScripts(module, `script.js`)
+	dynamic.RegisterInit(`encrypted`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _local)
+		mod.WithScripts(`script.js`)
 	})
 }
 

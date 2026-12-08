@@ -20,11 +20,10 @@ var _embed embed.FS
 var _root = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `footnotes`
-		dynamic.WithRoots(module, nil, nil, _embed, _root)
-		dynamic.WithStyles(module, `style.css`)
-		dynamic.WithScripts(module, `script.js`)
+	dynamic.RegisterInit(`footnotes`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _root)
+		mod.WithStyles(`style.css`)
+		mod.WithScripts(`script.js`)
 	})
 }
 

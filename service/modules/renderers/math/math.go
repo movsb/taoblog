@@ -21,14 +21,13 @@ var _embed embed.FS
 var _root = utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `katex`
+	dynamic.RegisterInit(`katex`, func(mod *dynamic.Module) {
 		katexDirRoot := utils.Must1(fs.Sub(_root, `katex`))
 		katexDirEmbed := utils.Must1(fs.Sub(_embed, `katex`))
 		staticDirRoot := utils.Must1(fs.Sub(_root, `static`))
 		staticDirEmbed := utils.Must1(fs.Sub(_embed, `static`))
-		dynamic.WithRoots(module, staticDirEmbed, staticDirRoot, katexDirEmbed, katexDirRoot)
-		dynamic.WithStyles(module, `katex.min.stripped.css`, `style.css`)
+		mod.WithRoots(staticDirEmbed, staticDirRoot, katexDirEmbed, katexDirRoot)
+		mod.WithStyles(`katex.min.stripped.css`, `style.css`)
 	})
 }
 

@@ -22,10 +22,9 @@ var _embed embed.FS
 var _root = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `plantuml`
-		dynamic.WithRoots(module, nil, nil, _embed, _root)
-		dynamic.WithStyles(`plantuml`, `style.css`)
+	dynamic.RegisterInit(`plantuml`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _root)
+		mod.WithStyles(`style.css`)
 	})
 }
 

@@ -15,10 +15,9 @@ var _embed embed.FS
 var _root = utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `components`
-		dynamic.WithRoots(module, nil, nil, _embed, _root)
-		dynamic.WithScripts(module, `geo-link.js`, `datetime-picker.js`, `toggle.js`)
-		dynamic.WithStyles(module, `style.css`)
+	dynamic.RegisterInit(`components`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _root)
+		mod.WithScripts(`geo-link.js`, `datetime-picker.js`, `toggle.js`)
+		mod.WithStyles(`style.css`)
 	})
 }

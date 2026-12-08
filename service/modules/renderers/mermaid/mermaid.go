@@ -26,9 +26,9 @@ import (
 var assets embed.FS
 
 func init() {
-	dynamic.RegisterInit(func() {
-		dynamic.WithRoots(`mermaid`, nil, nil, assets, utils.NewOSDirFS(string(dir.SourceAbsoluteDir())))
-		dynamic.WithStyles(`mermaid`, `style1.css`)
+	dynamic.RegisterInit(`mermaid`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, assets, utils.NewOSDirFS(string(dir.SourceAbsoluteDir())))
+		mod.WithStyles(`style1.css`)
 	})
 }
 

@@ -49,9 +49,8 @@ func (c *Config) Open(name string) (fs.File, error) {
 
 func SetConfig(c *config.ThemeVariablesConfig) {
 	cc := &Config{ThemeVariablesConfig: c}
-	dynamic.RegisterInit(func() {
-		const module = `variables`
-		dynamic.WithRoots(module, nil, nil, cc, cc)
-		dynamic.WithStyles(module, `style.css`)
+	dynamic.RegisterInit(`variables`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, cc, cc)
+		mod.WithStyles(`style.css`)
 	})
 }

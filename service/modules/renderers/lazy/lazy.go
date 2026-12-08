@@ -14,10 +14,9 @@ var _embed embed.FS
 var _local = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `lazy`
-		dynamic.WithRoots(module, nil, nil, _embed, _local)
-		dynamic.WithScripts(module, `load.js`)
+	dynamic.RegisterInit(`lazy`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _local)
+		mod.WithScripts(`load.js`)
 	})
 }
 

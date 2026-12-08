@@ -66,14 +66,12 @@ var initEmojis = sync.OnceFunc(func() {
 })
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `emojis`
-
+	dynamic.RegisterInit(`emojis`, func(mod *dynamic.Module) {
 		assetsDirEmbed := utils.Must1(fs.Sub(_embed, `assets`))
 		assetsDirRoot := utils.Must1(fs.Sub(_root, `assets`))
 
-		dynamic.WithRoots(module, assetsDirEmbed, assetsDirRoot, _embed, _root)
-		dynamic.WithStyles(module, `style.css`)
+		mod.WithRoots(assetsDirEmbed, assetsDirRoot, _embed, _root)
+		mod.WithStyles(`style.css`)
 
 		initEmojis()
 	})

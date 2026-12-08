@@ -25,10 +25,9 @@ var _static = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 //go:generate sass --style compressed --no-source-map style.scss style.css
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `alerts`
-		dynamic.WithRoots(module, nil, nil, _embed, _static)
-		dynamic.WithStyles(module, `style.css`)
+	dynamic.RegisterInit(`alerts`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _static)
+		mod.WithStyles(`style.css`)
 	})
 }
 

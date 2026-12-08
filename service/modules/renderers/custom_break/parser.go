@@ -24,10 +24,9 @@ var _embed embed.FS
 var _root = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `custom_break`
-		dynamic.WithRoots(module, nil, nil, _embed, _root)
-		dynamic.WithStyles(`custom_break`, `style.css`)
+	dynamic.RegisterInit(`custom_break`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _root)
+		mod.WithStyles(`style.css`)
 	})
 }
 

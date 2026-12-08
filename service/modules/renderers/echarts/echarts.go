@@ -22,10 +22,9 @@ import (
 //go:generate sass --style compressed --no-source-map style.scss style.css
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `echarts`
-		dynamic.WithRoots(module, nil, nil, _embed, _root)
-		dynamic.WithStyles(module, `style.css`)
+	dynamic.RegisterInit(`echarts`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _root)
+		mod.WithStyles(`style.css`)
 	})
 }
 

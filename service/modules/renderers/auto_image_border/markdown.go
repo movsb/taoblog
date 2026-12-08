@@ -21,10 +21,9 @@ var _embed embed.FS
 var _root = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 
 func init() {
-	dynamic.RegisterInit(func() {
-		const module = `auto_image_border`
-		dynamic.WithRoots(module, nil, nil, _embed, _root)
-		dynamic.WithStyles(module, `style.css`)
+	dynamic.RegisterInit(`auto_image_border`, func(mod *dynamic.Module) {
+		mod.WithRoots(nil, nil, _embed, _root)
+		mod.WithStyles(`style.css`)
 	})
 }
 
