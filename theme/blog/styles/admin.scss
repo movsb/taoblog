@@ -843,6 +843,12 @@ body.admin.editor {
 		input { min-height: auto; }
 	}
 	#slash-menu {
+		box-sizing: border-box;
+		overflow-y: auto;
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+		touch-action: manipulation;
 		inset: auto;
 		margin: 0;
 		padding: 5px;

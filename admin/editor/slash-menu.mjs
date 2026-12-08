@@ -9,6 +9,19 @@ export function slashContext(source, offset) {
 	return { start: start + match[1].length, end: offset, query: match[2].toLowerCase() };
 }
 
+export function menuPosition(caret, size, viewport) {
+	const left = viewport.left + 8;
+	const top = viewport.top + 8;
+	const right = viewport.left + viewport.width - 8;
+	const bottom = viewport.top + viewport.height - 8;
+	const below = caret.bottom + 8;
+	const above = caret.top - size.height - 8;
+	return {
+		left: Math.max(left, Math.min(caret.left, right - size.width)),
+		top: Math.max(top, Math.min(below + size.height <= bottom ? below : above, bottom - size.height)),
+	};
+}
+
 function separator() {
 	const date = new Date();
 	const pad = value => String(value).padStart(2, '0');
@@ -37,13 +50,19 @@ export class SlashMenu {
 		});
 		container.addEventListener('keydown', event => this.keydown(event), true);
 		container.addEventListener('pointerup', () => this.close());
-		container.addEventListener('scroll', () => this.close(), true);
-		window.addEventListener('resize', () => this.close());
+		container.addEventListener('scroll', () => this.position(), true);
+		window.addEventListener('resize', () => this.position());
+		window.addEventListener('scroll', () => this.position());
+		window.visualViewport?.addEventListener('resize', () => this.position());
+		window.visualViewport?.addEventListener('scroll', () => this.position());
 		document.addEventListener('pointerdown', event => {
 			if (!this.menu.contains(event.target) && !container.contains(event.target)) { this.close(); }
 		});
 		this.menu.addEventListener('pointerdown', event => event.preventDefault());
-		this.input.addEventListener('blur', () => this.close());
+		this.menu.addEventListener('contextmenu', event => event.preventDefault());
+		this.input.addEventListener('blur', () => {
+			if (!this._menuPointer) { this.close(); }
+		});
 	}
 
 	selection() {
@@ -58,12 +77,12 @@ export class SlashMenu {
 	}
 
 	update() {
-		if (this.composing) { return; }
+		if (this.composing || this._menuPointer) { return; }
 		const offset = this.selection();
 		const context = offset === null ? null : slashContext(this.textarea.value, offset);
 		const commands = context ? this.commands.filter(command => command.keywords.includes(context.query)) : [];
 		if (!commands.length) { this.close(); return; }
-		this.context = context;
+		this.context = { ...context, source: this.textarea.value };
 		this.visibleCommands = commands;
 		this.index = 0;
 		this.menu.replaceChildren();
@@ -73,19 +92,71 @@ export class SlashMenu {
 			button.role = 'option';
 			button.id = `slash-command-${index}`;
 			button.textContent = `${command.icon}  ${command.name}`;
-			button.addEventListener('click', () => this.insert(index));
+			this.bindCommand(button, index);
 			this.menu.appendChild(button);
 		});
 		this.input.setAttribute('aria-controls', this.menu.id);
 		this.highlight();
 		this.menu.showPopover();
+		this.position();
+	}
+
+	position() {
+		if (!this.context || this._menuPointer) { return; }
+		const viewport = window.visualViewport;
+		const bounds = {
+			left: viewport?.offsetLeft ?? 0,
+			top: viewport?.offsetTop ?? 0,
+			width: viewport?.width ?? window.innerWidth,
+			height: viewport?.height ?? window.innerHeight,
+		};
+		this.menu.style.maxHeight = `${Math.max(0, bounds.height - 16)}px`;
 		const selection = window.getSelection();
 		const rect = this.editor && selection?.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : this.input.getBoundingClientRect();
 		const fallback = this.input.getBoundingClientRect();
-		const left = rect.width || rect.height ? rect.left : fallback.left + 16;
-		const bottom = rect.width || rect.height ? rect.bottom : fallback.top + 40;
-		this.menu.style.left = `${Math.max(8, Math.min(left, window.innerWidth - this.menu.offsetWidth - 8))}px`;
-		this.menu.style.top = `${Math.max(8, Math.min(bottom + 8, window.innerHeight - this.menu.offsetHeight - 8))}px`;
+		const caret = rect.width || rect.height ? rect : { left: fallback.left + 16, top: fallback.top + 16, bottom: fallback.top + 40 };
+		const position = menuPosition(caret, { width: this.menu.offsetWidth, height: this.menu.offsetHeight }, bounds);
+		this.menu.style.left = `${position.left}px`;
+		this.menu.style.top = `${position.top}px`;
+	}
+
+	bindCommand(button, index) {
+		let gesture = null;
+		button.addEventListener('pointerdown', event => {
+			if (event.button !== 0 || !event.isPrimary) { return; }
+			event.preventDefault();
+			event.stopPropagation();
+			gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, valid: true, released: false };
+			this._menuPointer = gesture;
+			button.setPointerCapture(event.pointerId);
+		});
+		button.addEventListener('pointermove', event => {
+			if (gesture?.id !== event.pointerId) { return; }
+			if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) > 10) { gesture.valid = false; }
+		});
+		button.addEventListener('pointerup', event => {
+			if (!gesture || gesture.id !== event.pointerId) { return; }
+			event.stopPropagation();
+			const rect = button.getBoundingClientRect();
+			gesture.valid &&= event.clientX >= rect.left && event.clientX <= rect.right
+				&& event.clientY >= rect.top && event.clientY <= rect.bottom
+				&& Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) <= 10;
+			gesture.released = true;
+		});
+		button.addEventListener('pointercancel', () => {
+			gesture = null;
+			this._menuPointer = null;
+			this.close();
+		});
+		button.addEventListener('click', event => {
+			// Keep the menu in place until the release-generated click is consumed.
+			event.preventDefault();
+			event.stopPropagation();
+			const activate = gesture ? this._menuPointer === gesture && gesture.valid && gesture.released : event.detail === 0;
+			gesture = null;
+			this._menuPointer = null;
+			if (activate) { this.insert(index, true); }
+		});
 	}
 
 	highlight() {
@@ -110,9 +181,13 @@ export class SlashMenu {
 		}
 	}
 
-	insert(index) {
+	insert(index, restoreSelection = false) {
 		const context = this.context;
-		if (!context || this.selection() !== context.end) { this.close(); return; }
+		if (!context || context.source !== this.textarea.value
+			|| (!restoreSelection && this.selection() !== context.end)) {
+			this.close();
+			return;
+		}
 		const value = this.visibleCommands[index].insert();
 		this.close();
 		this.input.focus();
@@ -129,6 +204,7 @@ export class SlashMenu {
 	}
 
 	close() {
+		this._menuPointer = null;
 		this.context = null;
 		this.menu.hidePopover();
 		this.input.removeAttribute('aria-activedescendant');
