@@ -103,7 +103,7 @@ func initPosts(db *sql.DB) {
 	// 写入建站时间。
 	tdb.MustTxCall(func(tx *taorm.DB) {
 		tx.Model(&models.Option{
-			Name:  `site.since`,
+			Name:  `config:site.since`,
 			Value: fmt.Sprint(now),
 		}).MustCreate()
 	})
