@@ -227,7 +227,7 @@ func (t *Theme) lastPostTime304Handler(h http.Handler) http.Handler {
 		ac := user.Context(r.Context())
 		h3 := handle304.New(nil,
 			handle304.WithNotModified(time.Unix(int64(info.LastPostedAt), 0)),
-			handle304.WithEntityTag(version.GitCommit, dynamic.Mod, info.LastPostedAt, ac.User.ID),
+			handle304.WithEntityTag(version.GitCommit, dynamic.ModTime(), info.LastPostedAt, ac.User.ID),
 		)
 		if h3.Match(w, r) {
 			return
@@ -257,7 +257,7 @@ func (t *Theme) post304Handler(w http.ResponseWriter, r *http.Request, p *proto.
 	ac := user.Context(r.Context())
 	h3 := handle304.New(nil,
 		handle304.WithNotModified(time.Unix(int64(p.Modified), 0)),
-		handle304.WithEntityTag(version.GitCommit, dynamic.Mod, p.Modified, p.LastCommentedAt, ac.User.ID),
+		handle304.WithEntityTag(version.GitCommit, dynamic.ModTime(), p.Modified, p.LastCommentedAt, ac.User.ID),
 	)
 	if h3.Match(w, r) {
 		return h3, true
@@ -380,6 +380,11 @@ func (m *Merged) Serve(w http.ResponseWriter, r *http.Request, file string) {
 }
 
 func (m *Merged) prepare(file string) *_MergedContent {
+	m.lock.Lock()
+	defer m.lock.Unlock()
+
+	dynamic.InitAll()
+	mod, styles, scripts := dynamic.Snapshot()
 	merged := &_MergedContent{time: version.Time}
 
 	// 更新到最新的时间。
@@ -390,16 +395,11 @@ func (m *Merged) prepare(file string) *_MergedContent {
 			merged.time = info.ModTime()
 		}
 	}
-	if dynamic.Mod.After(merged.time) {
-		merged.time = dynamic.Mod
+	if mod.After(merged.time) {
+		merged.time = mod
 	}
 
-	// 以前是 http 里面更新的，现在改成这里更新。
-	dynamic.InitAll()
-
 	// 如果内容有变化过，重新计算。
-	m.lock.Lock()
-	defer m.lock.Unlock()
 	if (file == `/style.css` && merged.time.After(m.lastStyles)) || (file == `/script.js` && merged.time.After(m.lastScripts)) {
 		log.Println(`重新准备数据：`, file)
 
@@ -422,12 +422,12 @@ func (m *Merged) prepare(file string) *_MergedContent {
 		switch file {
 		case `/style.css`:
 			buf.WriteByte('\n')
-			buf.Write(dynamic.GetStyles())
+			buf.Write(styles)
 			m.styles = buf.Bytes()
 			m.lastStyles = merged.time
 		case `/script.js`:
 			buf.WriteByte('\n')
-			buf.Write(dynamic.GetScripts())
+			buf.Write(scripts)
 			m.scripts = buf.Bytes()
 			m.lastScripts = merged.time
 		}

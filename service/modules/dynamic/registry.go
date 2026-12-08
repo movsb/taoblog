@@ -32,22 +32,42 @@ type _Content struct {
 var (
 	_Dynamic    = map[string]*_Content{}
 	once        sync.Once
-	roots       *http.ServeMux
 	reloadAll   atomic.Bool
 	reloadLock  sync.RWMutex
 	_invalidate func()
 
-	Mod     time.Time
-	Styles  atomic.Value
-	Scripts atomic.Value
+	contents atomic.Pointer[contentSnapshot]
 )
 
+type contentSnapshot struct {
+	mod     time.Time
+	styles  []byte
+	scripts []byte
+	roots   *http.ServeMux
+}
+
+// Snapshot 返回同一次构建的修改时间、样式和脚本。
+func Snapshot() (time.Time, []byte, []byte) {
+	c := contents.Load()
+	if c == nil {
+		return time.Time{}, nil, nil
+	}
+	return c.mod, c.styles, c.scripts
+}
+
+func ModTime() time.Time {
+	mod, _, _ := Snapshot()
+	return mod
+}
+
 func GetStyles() []byte {
-	return Styles.Load().([]byte)
+	_, styles, _ := Snapshot()
+	return styles
 }
 
 func GetScripts() []byte {
-	return Scripts.Load().([]byte)
+	_, _, scripts := Snapshot()
+	return scripts
 }
 
 type ContentChanged interface {
@@ -161,11 +181,13 @@ func initContents() {
 		scriptBuilder bytes.Buffer
 	)
 
-	Mod = time.Now()
-	roots = http.NewServeMux()
+	mod := time.Now()
+	roots := http.NewServeMux()
 	defer _invalidate()
 
 	for module, d := range _Dynamic {
+		// 已发布的路由保留本次构建的配置，避免后续注册修改影响正在处理的请求。
+		d := *d
 		if d.public != nil || d.handler != nil {
 			handler := func(w http.ResponseWriter, r *http.Request) {
 				if d.public != nil {
@@ -178,7 +200,7 @@ func initContents() {
 							http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 							return
 						}
-						http.ServeContent(w, r, r.URL.Path, Mod, f)
+						http.ServeContent(w, r, r.URL.Path, mod, f)
 						return
 					}
 					// TODO 其它错误被忽略了。
@@ -214,8 +236,7 @@ func initContents() {
 		scriptBuilder.WriteByte('\n')
 	}
 
-	Styles.Store(styleBuilder.Bytes())
-	Scripts.Store(scriptBuilder.Bytes())
+	contents.Store(&contentSnapshot{mod: mod, styles: styleBuilder.Bytes(), scripts: scriptBuilder.Bytes(), roots: roots})
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -33,19 +33,24 @@ type Handler struct{}
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	InitAll()
-	roots.ServeHTTP(w, r)
+	contents.Load().roots.ServeHTTP(w, r)
 }
 
 // 导出的目的主要是给测试用。
 // 不会重复生成，可以多次调用。
 func InitAll() {
 	onceInits.Do(callInits)
-	once.Do(initContents)
+	once.Do(func() {
+		reloadLock.Lock()
+		defer reloadLock.Unlock()
+		initContents()
+	})
 
 	if reloadAll.Load() {
 		reloadLock.Lock()
 		defer reloadLock.Unlock()
-		defer reloadAll.Store(false)
-		initContents()
+		if reloadAll.Swap(false) {
+			initContents()
+		}
 	}
 }
