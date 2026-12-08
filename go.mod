@@ -16,7 +16,9 @@ require (
 	github.com/dghubble/oauth1 v0.7.3
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
 	github.com/gen2brain/avif v0.4.4
+	github.com/gen2brain/demux v0.1.2
 	github.com/gen2brain/gav1d v0.2.7
+	github.com/gen2brain/h264 v0.1.3
 	github.com/go-git/go-git/v5 v5.19.4
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/goccy/go-graphviz v0.2.9

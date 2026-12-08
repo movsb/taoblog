@@ -56,7 +56,8 @@ func (t *Task) Run(ctx context.Context) {
 func (t *Task) run() {
 	now := time.Now()
 
-	last, err := t.store.GetIntegerDefault(`last`, 0)
+	// 新游标让已有视频也获得一次补算机会，已有图片 Hash 仍直接跳过。
+	last, err := t.store.GetIntegerDefault(`last_video_v1`, 0)
 	if err != nil {
 		log.Println(`退出：`, err)
 		return
@@ -93,7 +94,7 @@ func (t *Task) run() {
 		t.invalidate(file.PostID)
 	}
 
-	t.store.SetInteger(`last`, now.Unix())
+	t.store.SetInteger(`last_video_v1`, now.Unix())
 }
 
 func calcHash(info *models.File, fp fs.File) (string, error) {
@@ -105,7 +106,7 @@ func calcHash(info *models.File, fp fs.File) (string, error) {
 
 	ext := path.Ext(info.Path)
 	typ := mime.TypeByExtension(ext)
-	if !strings.HasPrefix(typ, `image/`) {
+	if !strings.HasPrefix(typ, `image/`) && !isVideoExtension(ext) {
 		return ``, nil
 	}
 
@@ -121,6 +122,8 @@ func calcHash(info *models.File, fp fs.File) (string, error) {
 		data, err = png.Decode(fp)
 	case `.avif`:
 		data, err = decodeAVIF(fp)
+	case `.mp4`, `.m4v`, `.mov`, `.mkv`, `.avi`, `.flv`:
+		data, err = decodeVideo(fp, strings.ToLower(ext))
 	default:
 		log.Println(`不知道如何处理：`, *info)
 		return ``, nil

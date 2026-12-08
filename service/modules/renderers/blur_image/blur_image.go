@@ -4,6 +4,7 @@ import (
 	"embed"
 	"log"
 	urlpkg "net/url"
+	"strings"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/movsb/taoblog/modules/utils"
@@ -35,9 +36,15 @@ type BlurImage struct {
 }
 
 func (m *BlurImage) TransformHtml(doc *goquery.Document) error {
-	images := doc.Find(`img:not(.static)`)
+	images := doc.Find(`img:not(.static), video:not(.static)`)
 	images.Each(func(i int, s *goquery.Selection) {
+		if goquery.NodeName(s) == `video` && strings.TrimSpace(s.AttrOr(`poster`, ``)) != `` {
+			return
+		}
 		url := s.AttrOr(`src`, ``)
+		if url == `` && goquery.NodeName(s) == `video` {
+			url = s.Find(`source[src]`).First().AttrOr(`src`, ``)
+		}
 		if url == `` {
 			return
 		}

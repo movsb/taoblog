@@ -3,6 +3,14 @@
  */
 
 document.addEventListener('DOMContentLoaded', ()=>{
+	document.querySelectorAll('.entry video[data-thumb-hash]:not(.static)').forEach(video => {
+		if (!video.getAttribute('poster')?.trim()) {
+			const bytes = Uint8Array.fromBase64(video.dataset.thumbHash);
+			video.poster = thumbHashToDataURL(bytes);
+		}
+		video.removeAttribute('data-thumb-hash');
+	});
+
 	/** @type {NodeListOf<HTMLImageElement>} */
 	const images = document.querySelectorAll('.entry img[data-thumb-hash]:not(.static)');
 	images.forEach(async img => {
