@@ -2,13 +2,15 @@ package plantuml
 
 import (
 	"context"
+
 	"github.com/movsb/taoblog/service/modules/cache"
 )
 
 type Option func(*_PlantUMLRenderer)
 
 type CacheKey struct {
-	Compressed string
+	Source string
+	Engine string
 }
 
 func WithContext(ctx context.Context) Option {

@@ -52,17 +52,14 @@ func prepare(ctx context.Context) error {
 	if len(matches) != 2 {
 		return errors.New(`no features found`)
 	}
-	compressed, err := plantuml.Compress(matches[1])
+	newLight, err := plantuml.Render(ctx, matches[1], false)
 	if err != nil {
 		return err
 	}
-	light, err = plantuml.Fetch(ctx, `https://www.plantuml.com/plantuml`, `svg`, compressed, false)
+	newDark, err := plantuml.Render(ctx, matches[1], true)
 	if err != nil {
 		return err
 	}
-	dark, err = plantuml.Fetch(ctx, `https://www.plantuml.com/plantuml`, `svg`, compressed, true)
-	if err != nil {
-		return err
-	}
+	light, dark = newLight, newDark
 	return nil
 }
