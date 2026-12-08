@@ -5,6 +5,17 @@ import { SlashMenu } from './slash-menu.mjs';
 
 /** @import { FileItem } from './file-manager.mjs' */
 
+// Suppress native dialog autofocus before a mobile select can open.
+function showDialogWithoutAutofocus(dialog) {
+	const inert = dialog.inert;
+	dialog.inert = true;
+	try {
+		dialog.showModal();
+	} finally {
+		dialog.inert = inert;
+	}
+}
+
 export class PostFormUI {
 	constructor() {
 		this._api = new PostManagementAPI();
@@ -463,7 +474,7 @@ export class PostFormUI {
 		const submit = this._form.querySelector('input[type=submit]');
 		if(submit.disabled || this._draftDialog.open) { return; }
 
-		if (!this._saveDialog.open) { this._saveDialog.showModal(); }
+		if (!this._saveDialog.open) { showDialogWithoutAutofocus(this._saveDialog); }
 	}
 
 	async _updatePost() {
@@ -871,7 +882,7 @@ export class PostFormUI {
 		localStorage.setItem('editor-config-wrap', wrap?'1':'0');
 	}
 	showDiff() {
-		document.querySelector('#post-diff').showModal();
+		showDialogWithoutAutofocus(document.querySelector('#post-diff'));
 		this.updatePreview(this.source);
 	}
 	/**
