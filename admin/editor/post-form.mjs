@@ -1,6 +1,7 @@
 import { FilesManager } from './files.mjs';
 import { FileManagerDialog } from './file-manager.mjs';
 import { TabsManager } from './tabs.mjs';
+import { SlashMenu } from './slash-menu.mjs';
 
 /** @import { FileItem } from './file-manager.mjs' */
 
@@ -13,6 +14,7 @@ export class PostFormUI {
 		this._editorContainer = document.querySelector('#editor-container');
 		this._draftRequests = Promise.resolve();
 		this._draftDialog = document.querySelector('#post-draft');
+		this._saveDialog = document.querySelector('#save-dialog');
 		this._draftStatus = document.querySelector('#post-draft-status');
 		this._savingPost = false;
 		this._previewRequestID = 0;
@@ -270,32 +272,6 @@ export class PostFormUI {
 					textarea: this._editorContainer.querySelector('textarea'),
 				});
 
-				const commandContainer = document.querySelector('#command-container');
-				commandContainer.querySelector('.insert-task-item').addEventListener('click', (e)=>{
-					e.stopPropagation();
-					e.preventDefault();
-					this.editor.paste('- [ ] ');
-				});
-				commandContainer.querySelector('.insert-separator').addEventListener('click', (e)=>{
-					e.stopPropagation();
-					e.preventDefault();
-
-					const date = new Date();
-					const year = date.getFullYear();
-					const month = (date.getMonth() + 1).toString().padStart(2, "0");
-					const day = date.getDate().toString().padStart(2, "0");
-					const hours = date.getHours().toString().padStart(2, "0");
-					const minutes = date.getMinutes().toString().padStart(2, "0");
-					const seconds = date.getSeconds().toString().padStart(2, "0");
-
-					const formatted = `--- ${year}-${month}-${day} ${hours}:${minutes}:${seconds} ---\n\n`;
-					this.editor.paste(formatted);
-				});
-				commandContainer.querySelector('.open-file-manager').addEventListener('click',e=>{
-					e.stopPropagation();
-					e.preventDefault();
-					this.showFileManager();
-				});
 				this.editor.addEventListener('selection', obj => {
 					this.editor.__selection = obj;
 				});
@@ -306,6 +282,11 @@ export class PostFormUI {
 		} else {
 			const editor = this._editorContainer.querySelector('textarea[name=source]');
 			editor.style.display = 'block';
+		}
+
+		this._form.querySelector('.open-file-manager').addEventListener('click', () => this.showFileManager());
+		if (currentPost.source_type === 'markdown') {
+			this._slashMenu = new SlashMenu(this._editorContainer, this.editor, this.elemSource);
 		}
 
 		const showPreview = localStorage.getItem('editor-config-show-preview') != '0';
@@ -327,23 +308,6 @@ export class PostFormUI {
 		});
 
 		this._bindSubmit();
-
-		/** @type {HTMLInputElement} */
-		const fullscreenCheckbox = this._form.elements['fullscreen'];
-		const fullscreenToolbar = this._editorContainer.querySelector('.fullscreen-toolbar');
-		fullscreenCheckbox.addEventListener('change', e => {
-			const checked = fullscreenCheckbox.checked;
-			this._editorContainer.parentElement.classList.toggle('stretch', checked);
-			fullscreenToolbar.style.display = checked ? 'block' : 'none';
-		});
-		fullscreenToolbar.querySelector('button.files').addEventListener('click', e => {
-			this.showFileManager();
-		});
-		fullscreenToolbar.querySelector('button.exit').addEventListener('click', e => {
-			this._editorContainer.parentElement.classList.remove('stretch');
-			fullscreenToolbar.style.display = 'none';
-			fullscreenCheckbox.checked = false;
-		});
 
 		// 这行代码用于允许接收 drop 事件。
 		// [HTML Drag and Drop API - Web APIs | MDN](https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API#drop_target)
@@ -456,10 +420,17 @@ export class PostFormUI {
 
 	_bindSubmit() {
 		const submit = this._form.querySelector('input[type=submit]');
+		this._form.querySelector('#open-save-dialog').addEventListener('click', () => this.triggerSubmit());
+		this._form.querySelector('#cancel-save').addEventListener('click', () => this._saveDialog.close());
 		this._form.addEventListener('submit', async e => {
 			e.preventDefault();
 			e.stopPropagation();
-			if (submit.disabled || this._draftDialog.open || !this._form.reportValidity()) { return; }
+			if (submit.disabled || this._draftDialog.open) { return; }
+			if (!this._saveDialog.open || e.submitter !== submit) {
+				await this.triggerSubmit();
+				return;
+			}
+			if (!this._form.reportValidity()) { return; }
 			await this._handleSubmit(submit);
 		});
 	}
@@ -492,7 +463,7 @@ export class PostFormUI {
 		const submit = this._form.querySelector('input[type=submit]');
 		if(submit.disabled || this._draftDialog.open) { return; }
 
-		this._form.requestSubmit(submit);
+		if (!this._saveDialog.open) { this._saveDialog.showModal(); }
 	}
 
 	async _updatePost() {
@@ -884,7 +855,6 @@ export class PostFormUI {
 
 	showPreview(show) {
 		this.elemPreviewContainer.style.display = show ? 'block' : 'none';
-		this.elemIndent.closest('label').style.display = show ? 'inline-block' : 'none';
 		localStorage.setItem('editor-config-show-preview', show?'1':'0');
 		if (show) { this.updatePreview(this.source); }
 	}

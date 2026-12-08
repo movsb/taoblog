@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <title>文章编辑</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" type="text/css" href="/style.css">
 <link rel="stylesheet" type="text/css" href="tinymde.css">
 <script src="/script.js"></script>
@@ -33,8 +33,22 @@ TaoBlog.postDraft = {{ $.Draft }};
 	<p role="alert"></p>
 	<p><button type="button" name="restore">恢复草稿</button> <button type="button" name="discard">丢弃草稿</button></p>
 </dialog>
-<p id="post-draft-status" role="status" hidden></p>
+
 <form id="main">
+	<header class="editor-header">
+		<div><a href="profile">← 返回个人资料</a><h1>文章编辑</h1></div>
+		<div class="editor-toolbar" role="group" aria-label="编辑器工具栏">
+			<button type="button" class="icon-button open-file-manager" title="文件管理器" aria-label="文件管理器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5h6l2 2h10v12H3Z"/><path d="M3 7h18"/></svg></button>
+			<label class="icon-button preview-toggle" title="显示预览">
+				<input type="checkbox" id="toggle-preview" checked autocomplete="off" aria-label="显示预览">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+			</label>
+			<button type="button" class="icon-button show-diff" title="显示变更" aria-label="显示变更"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5Z"/><path d="M9 10h6M12 7v6M9 17h6"/></svg></button>
+			<button type="button" class="icon-button" popovertarget="editor-settings" title="编辑器设置" aria-label="编辑器设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--color-bg)"/><circle cx="16" cy="12" r="2" fill="var(--color-bg)"/><circle cx="10" cy="18" r="2" fill="var(--color-bg)"/></svg></button>
+			<button type="button" id="open-save-dialog">保存…</button>
+		</div>
+	</header>
+	<p id="post-draft-status" role="status" hidden></p>
 	<div id="workspace">
 		<template id="tab-template">
 			<div class="tab">
@@ -47,35 +61,24 @@ TaoBlog.postDraft = {{ $.Draft }};
 			<div id="post-editor">
 				<div id="container">
 					<div id="editor-container">
-						<div class="fullscreen-toolbar">
-							<button type="button" class="files">文件管理</button>
-							<button type="button" class="exit">退出全屏</button>
-						</div>
 						<textarea name="source" style="display: none;">{{$.Post.Source}}</textarea>
 					</div>
 					<div id="preview-container"></div>
 				</div>
-				<div id="command-container">
-					<button type="button" class="insert-task-item">☑️ 插入任务列表</button>
-					<button type="button" class="insert-separator">✂️ 插入分隔线</button>
-					<button type="button" class="open-file-manager">📄 文件管理器</button>
-					<button type="button" class="show-diff">📝 显示变更</button>
-				</div>
-				<hr>
-				<p>
-					选项：
-					<label><input type="checkbox" id="toggle-wrap" checked autocomplete="off">自动折行</label>
-					<label><input type="checkbox" id="toggle-preview" checked autocomplete="off">显示预览</label>
-					<label><input type="checkbox" name="auto-indent" autocomplete="off">段落缩进</label>
-					<label><input type="checkbox" name="fullscreen" autocomplete="off">全屏编辑</label>
-				</p>
-				<hr>
-				<p class="date">
-					<label>
-						时间：
-						<button type="button" name="time">时间</button>
-					</label>
-				</p>
+				<div id="command-container"></div>
+				<input type="file" style="display: none;" multiple id="files" autocomplete="off">
+			</div>
+		</div>
+	</div>
+	<div id="editor-settings" popover aria-label="编辑器设置">
+		<p>编辑器设置</p>
+		<label><input type="checkbox" id="toggle-wrap" checked autocomplete="off">自动折行</label>
+		<label><input type="checkbox" name="auto-indent" autocomplete="off">段落缩进</label>
+	</div>
+	<div id="slash-menu" popover="manual" role="listbox" aria-label="插入内容"></div>
+	<dialog id="save-dialog" class="post-settings" aria-labelledby="post-settings-title">
+		<h2 id="post-settings-title">保存文章</h2>
+		<div class="settings-grid">
 				<p class="type">
 					<label>
 						类型：
@@ -112,14 +115,16 @@ TaoBlog.postDraft = {{ $.Draft }};
 					</label>
 					<button type="button" name="set-acl">选择可见的人</button>
 				</p>
-				<dialog name="set-acl-dialog">
-					<div><b>选择可以查看此文章的用户：</b></div>
-					<ol class="list"></ol>
-					<p>
-						<label><input type="checkbox" name="send-user-notify" autocomplete="off" checked>发送用户通知？</label>
-					</p>
-					<div style="text-align: center;"><button type="button">确定</button></div>
-				</dialog>
+		</div>
+		<details class="more-settings">
+			<summary>更多设置</summary>
+			<div class="settings-grid">
+				<p class="date">
+					<label>
+						时间：
+						<button type="button" name="time">时间</button>
+					</label>
+				</p>
 				<p class="top">
 					<label>
 						<span>置顶：</span>
@@ -153,14 +158,21 @@ TaoBlog.postDraft = {{ $.Draft }};
 						私有地址（不对外显示）
 					</label>
 				</p>
-				<div class="save">
-					<hr>
-					<p><input type="submit" value="保存"></p>
-				</div>
-				<input type="file" style="display: none;" multiple id="files" autocomplete="off">
 			</div>
+		</details>
+		<div class="save-dialog-actions">
+			<button type="button" id="cancel-save">继续编辑</button>
+			<input type="submit" value="确认保存">
 		</div>
-	</div>
+	</dialog>
+				<dialog name="set-acl-dialog">
+					<div><b>选择可以查看此文章的用户：</b></div>
+					<ol class="list"></ol>
+					<p>
+						<label><input type="checkbox" name="send-user-notify" autocomplete="off" checked>发送用户通知？</label>
+					</p>
+					<div style="text-align: center;"><button type="button">确定</button></div>
+				</dialog>
 </form>
 <dialog name="new-category-dialog">
 	<form method="dialog">
