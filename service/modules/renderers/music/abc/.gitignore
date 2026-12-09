@@ -1,7 +1,3 @@
 # Rebuilt by go generate from pinned upstream sources.
 /abc2svg-1.js
 /sndgen.js
-/piano/piano.json
-/piano/salamander-*/
-/piano/README
-/style.css

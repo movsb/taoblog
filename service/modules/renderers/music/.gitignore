@@ -1,0 +1,5 @@
+# Shared resources rebuilt by go generate.
+/piano/piano.json
+/piano/salamander-*/
+/piano/README
+/style.css

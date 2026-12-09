@@ -1,0 +1,2 @@
+# Rebuilt by go generate from the pinned official WASM.
+/internal/vrv/

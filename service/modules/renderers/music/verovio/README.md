@@ -1,0 +1,60 @@
+# MusicXML 乐谱
+
+在 Markdown 的 `musicxml` 围栏代码块中放入完整的 MusicXML（`score-partwise`）文档。可直接使用 [双谱表钢琴示例](testdata/piano.musicxml)。目前不接收压缩的 `.mxl` 文件。
+
+后端使用 Verovio 6.2.0 官方 WASM，经 goccy/wasm2go v0.7.0 转换为 Go 后编译进服务。不依赖 Node.js、浏览器、CGO 或运行时 WASM 引擎；部署镜像不用增加软件包。字体是官方 WASM 内嵌资源，仅通过内存中的只读文件系统提供给 Verovio，无法访问宿主文件或网络。
+
+后端输出 SVG、播放事件和音符映射，不输出 MusicXML 源码。排版页宽约 835px，所有页面纵向排列。音符字形使用 SVG 路径，速度标记等文字中的音乐字形使用本站缓存的 WOFF2 字体；无需前端下载 Verovio。
+
+SVG 内嵌的 Base64 字体会被提取，改为带 SHA-256 的 `/music/verovio/fonts/music-<hash>.woff2` 动态资源，由 `WithHandler` 精确匹配路径并提供长期缓存。字体名称独立；文章 HTML 缓存命中后，即使服务刚重启也能从 WASM 内嵌资源恢复字体。
+
+前端使用父目录 `music` 的共享纸张样式、按需加载器、播放器及 Tone.js Salamander 钢琴采样：
+
+- 单击试听所点音符，250ms 区分双击；双击从该处播放。
+- 选中音符后点播放按钮，从选中处播放；未选中时从暂停位置继续。
+- 按钮切换播放/暂停，外圈表示进度，不显示时间或底部状态。
+- 最高 80vh，曲谱内部滚动，按钮固定在纸张右下角。
+- 支持播放高亮、不同乐谱互斥播放、动态插入内容。
+- 和弦、多声部、变速、反复由 Verovio 时间线提供；延音线由转换后的 MEI 映射合并为持续音，后续音符仍可试听和定位。
+
+点击区域由前端根据 SVG 音符的实际边界绑定。`music-select` 事件使用统一接口，但 MusicXML 的 `start`/`end` 是内部音符编号，不是 XML 源码偏移。
+
+当前统一使用钢琴音色，不模拟 MusicXML 中的其他乐器、力度和踏板。支持范围以 Verovio 的 MusicXML 导入器为准。
+
+限制：输入 1 MiB、64 页、20,000 个播放事件、30 分钟；单次渲染超时 10 秒，并限制生成代码的执行步数和内存扩展。渲染器串行复用已初始化的模块，失败后重新创建实例。
+
+## 生成
+
+```sh
+go generate ./service/modules/renderers/music/verovio
+```
+
+`generate.go` 使用 `//go:build ignore`，由 `go run generate.go` 执行。它下载固定版本的官方 npm 包，校验 SHA-256，从官方包装代码提取 WASM 并还原被压缩的 C API 名称，再运行固定版本 wasm2go。生成的 `internal/vrv/` 被 Git 忽略；约 75 MiB 的 Go 源码不需要手工维护。采用纯 Go 后端，避免当前汇编生成器对该模块跳转表的兼容问题。
+
+离线或复用已下载工具时：
+
+```sh
+cd service/modules/renderers/music/verovio
+go run generate.go -archive /path/to/verovio-6.2.0.tgz -compiler /path/to/wasm2go
+```
+
+官方包：https://registry.npmjs.org/verovio/-/verovio-6.2.0.tgz
+
+SHA-256：`5d9f2ec7fb2d272c880423a6bb367fffb8700aec0f6133a22b1fcfe88d6bc135`
+
+## 验证
+
+```sh
+go test ./service/modules/renderers/music/verovio ./service/modules/renderers/music/abc
+```
+
+设置 `VEROVIO_BROWSER_FIXTURE=/tmp/verovio.html` 运行测试可输出交互检查页面，资源地址仍指向本站的 `/v3/dynamic/music/`。
+
+## 上游与许可
+
+Verovio 由 Laurent Pugin 及其他贡献者开发，使用 LGPL-3.0-or-later。许可文本见 `COPYING` 和 `COPYING.LESSER`。
+
+- 源码版本：https://github.com/rism-digital/verovio/tree/version-6.2.0
+- 官方 WASM 包含上游音乐字体和资源，生成过程中保留其数据；字体与其他第三方资源许可见上游 `data/`、`fonts/` 及 `libmei/` 等对应目录。
+- 生成修改：提取 WASM、恢复导入导出名称、通过 wasm2go 转换成 Go；没有更改排版或演奏算法。
+- wasm2go 编译器：https://github.com/goccy/wasm2go/tree/v0.7.0 （MIT，见 `WASM2GO-LICENSE`）。

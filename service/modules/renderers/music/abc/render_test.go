@@ -30,7 +30,7 @@ func TestPlaybackTimeline(t *testing.T) {
 	if result.Events[0].Pitch != 60 || result.Events[7].Pitch != 72 {
 		t.Fatal(result.Events)
 	}
-	for _, part := range []string{"<svg", `class="abc-hit"`, "测试乐谱"} {
+	for _, part := range []string{"<svg", `class="music-hit"`, "测试乐谱"} {
 		if !strings.Contains(result.SVG, part) {
 			t.Fatalf("missing %s", part)
 		}
@@ -50,7 +50,7 @@ func TestPlaybackTimeline(t *testing.T) {
 
 func mustAsset(t *testing.T, name string) []byte {
 	t.Helper()
-	data, err := assets.ReadFile(name)
+	data, err := os.ReadFile("../" + name)
 	if err != nil {
 		t.Fatal(err)
 	}

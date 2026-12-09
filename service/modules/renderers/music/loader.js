@@ -5,7 +5,7 @@
 		if (tag === 'link') { element.rel = 'stylesheet'; element.href = url; }
 		else { element.src = url; element.async = true; }
 		element.onload = resolve;
-		element.onerror = () => { element.remove(); reject(new Error('ABC resource unavailable')); };
+		element.onerror = () => { element.remove(); reject(new Error('Music resource unavailable')); };
 		document.head.appendChild(element);
 	});
 	const load = async score => {
@@ -24,11 +24,11 @@
 		if (loading) return;
 		for (const record of records) for (const node of record.addedNodes) {
 			if (node.nodeType !== 1) continue;
-			const score = node.matches('.abc-score') ? node : node.querySelector('.abc-score');
+			const score = node.matches('.music-score') ? node : node.querySelector('.music-score');
 			if (score) { load(score); return; }
 		}
 	});
 	observer.observe(document.documentElement, { childList: true, subtree: true });
-	const score = document.querySelector('.abc-score');
+	const score = document.querySelector('.music-score');
 	if (score) load(score);
 })();

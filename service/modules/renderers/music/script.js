@@ -50,17 +50,15 @@
 		}));
 	};
 	const initialize = () => {
-		// Remove source elements from previously cached rendered articles too.
-		document.querySelectorAll('.abc-score .abc-source').forEach(source => (source.closest('details') || source).remove());
 		for (const player of players) {
 			if (!player.score.isConnected) {
 				player.stop();
 				players.delete(player);
 			}
 		}
-		document.querySelectorAll('.abc-score:not([data-abc-ready])').forEach(score => {
-			score.dataset.abcReady = 'true';
-			const playButton = score.querySelector('.abc-play');
+		document.querySelectorAll('.music-score:not([data-music-ready])').forEach(score => {
+			score.dataset.musicReady = 'true';
+			const playButton = score.querySelector('.music-play');
 			const setPlaying = playing => {
 				playButton.dataset.playing = String(playing);
 				playButton.title = playing ? '暂停' : '播放';
@@ -78,20 +76,31 @@
 				} else ({ events, seeks, previews } = data);
 			}
 			catch { playButton.title = '无法读取播放数据'; return; }
-			const currentTime = score.querySelector('.abc-current');
-			const duration = score.querySelector('.abc-duration');
+			const currentTime = score.querySelector('.music-current');
+			const duration = score.querySelector('.music-duration');
 			const total = Math.max(0, ...events.map(event => event.time + event.duration));
 			const formatTime = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 			let cursor = 0, previewing = false;
 			duration.textContent = formatTime(total);
 			const setProgress = time => {
 				cursor = Math.max(0, Math.min(total, time));
-				playButton.style.setProperty('--abc-progress', `${total ? cursor / total * 100 : 0}%`);
+				playButton.style.setProperty('--music-progress', `${total ? cursor / total * 100 : 0}%`);
 				const label = formatTime(cursor);
 				if (currentTime.textContent !== label) currentTime.textContent = label;
 			};
 			setProgress(0);
-			const hits = Array.from(score.querySelectorAll('.abc-hit'));
+			// Verovio supplies note groups; bind hit areas after the SVG is laid out.
+			// Renderers can also supply hit rectangles directly.
+			score.querySelectorAll('.music-note[data-start]').forEach(note => {
+				const head = note.querySelector('.notehead') || note;
+				const box = head.getBBox();
+				const matrix = note.getCTM().inverse().multiply(head.getCTM());
+				const corners = [new DOMPoint(box.x, box.y), new DOMPoint(box.x + box.width, box.y + box.height)].map(point => point.matrixTransform(matrix));
+				const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+				for (const [key, value] of Object.entries({ class: 'music-hit', 'data-start': note.dataset.start, 'data-end': note.dataset.start, tabindex: '0', role: 'button', x: corners[0].x - 60, y: corners[0].y - 60, width: corners[1].x - corners[0].x + 120, height: corners[1].y - corners[0].y + 120, style: 'stroke:none' })) hit.setAttribute(key, value);
+				note.appendChild(hit);
+			});
+			const hits = Array.from(score.querySelectorAll('.music-hit'));
 			const nodes = new Set();
 			let frame = 0, generation = 0, origin = 0, index = 0, ending = 0;
 			let highlighted = '';
@@ -180,18 +189,18 @@
 			};
 			playButton.addEventListener('click', () => {
 				if (active === player && !previewing && pendingClick?.player !== player) { player.stop(); return; }
-				const selected = score.querySelector('.abc-hit.is-selected');
+				const selected = score.querySelector('.music-hit.is-selected');
 				if (selected) play(Number(selected.dataset.start));
 				else play(undefined, false, cursor >= total ? 0 : cursor);
 			});
 			const select = hit => {
 				const start = Number(hit.dataset.start), end = Number(hit.dataset.end);
 				hits.forEach(item => item.classList.toggle('is-selected', item === hit));
-				score.dispatchEvent(new CustomEvent('abc-select', { bubbles: true, detail: { start, end } }));
+				score.dispatchEvent(new CustomEvent('music-select', { bubbles: true, detail: { start, end } }));
 				return start;
 			};
 			score.addEventListener('click', event => {
-				const hit = event.target.closest('.abc-hit');
+				const hit = event.target.closest('.music-hit');
 				if (!hit) return;
 				cancelPendingClick();
 				const start = select(hit);
@@ -208,16 +217,16 @@
 				}, 250) };
 			});
 			score.addEventListener('dblclick', event => {
-				const hit = event.target.closest('.abc-hit');
+				const hit = event.target.closest('.music-hit');
 				if (!hit) return;
 				event.preventDefault();
 				cancelPendingClick();
 				play(select(hit));
 			});
 			score.addEventListener('keydown', event => {
-				if (event.target.matches('.abc-hit') && ['Enter', ' '].includes(event.key)) { event.preventDefault(); play(select(event.target), !event.shiftKey); }
+				if (event.target.matches('.music-hit') && ['Enter', ' '].includes(event.key)) { event.preventDefault(); play(select(event.target), !event.shiftKey); }
 			});
-			score.querySelector('.abc-controls').hidden = false;
+			score.querySelector('.music-controls').hidden = false;
 			playButton.disabled = !events.length;
 		});
 	};

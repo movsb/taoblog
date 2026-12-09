@@ -1,4 +1,4 @@
-.abc-score {
+.music-score {
 	margin: 1em 0;
 	position: relative;
 	box-sizing: border-box;
@@ -11,59 +11,59 @@
 	border-radius: var(--border-radius);
 }
 
-.abc-notation {
+.music-notation {
 	box-sizing: border-box;
 	max-height: calc(80vh - 2px);
 	overflow: auto;
 	padding: clamp(16px, 3vw, 24px);
 }
 
-.abc-notation svg {
+.music-notation svg {
 	display: block;
 	fill: currentColor;
 	max-width: 100%;
 	height: auto;
 }
 
-.abc-hit {
+.music-hit {
 	fill: transparent;
 	cursor: pointer;
 	pointer-events: all;
 }
 
-.abc-hit:hover, .abc-hit:focus, .abc-hit.is-selected {
+.music-hit:hover, .music-hit:focus, .music-hit.is-selected {
 	fill: #5599ee;
 	fill-opacity: .25;
 	outline: none;
 }
 
-.abc-hit.is-playing {
+.music-hit.is-playing {
 	fill: #e9a52b;
 	fill-opacity: .5;
 }
 
-.abc-time {
+.music-time {
 	display: none;
 	font-size: .85em;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
 
-.abc-controls {
+.music-controls {
 	position: absolute;
 	z-index: 1;
 	right: 12px;
 	bottom: 12px;
 }
 
-.abc-controls:not([hidden]) {
+.music-controls:not([hidden]) {
 	display: flex;
 	justify-content: flex-end;
 	align-items: center;
 	gap: .6em;
 }
 
-.abc-play {
+.music-play {
 	position: relative;
 	display: grid;
 	place-items: center;
@@ -78,7 +78,7 @@
 	cursor: pointer;
 }
 
-.abc-play::before {
+.music-play::before {
 	content: '';
 	width: 0;
 	height: 0;
@@ -88,7 +88,7 @@
 	border-left: 8px solid currentColor;
 }
 
-.abc-play[data-playing="true"]::before {
+.music-play[data-playing="true"]::before {
 	box-sizing: border-box;
 	width: 8px;
 	height: 10px;
@@ -98,26 +98,26 @@
 	border-right: 3px solid currentColor;
 }
 
-.abc-play:hover {
+.music-play:hover {
 	background: color-mix(in srgb, currentColor 15%, transparent);
 }
 
-.abc-play:focus-visible {
+.music-play:focus-visible {
 	outline: 2px solid #5599ee;
 	outline-offset: 2px;
 }
 
-.abc-play:disabled {
+.music-play:disabled {
 	opacity: .5;
 	cursor: default;
 }
 
-.abc-play::after {
+.music-play::after {
 	content: '';
 	position: absolute;
 	inset: 0;
 	border-radius: 50%;
-	background: conic-gradient(var(--accent-color, #5599ee) var(--abc-progress, 0%), color-mix(in srgb, currentColor 15%, transparent) 0);
+	background: conic-gradient(var(--accent-color, #5599ee) var(--music-progress, 0%), color-mix(in srgb, currentColor 15%, transparent) 0);
 	mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
 	pointer-events: none;
 }

@@ -6,7 +6,7 @@
 		read_file: () => undefined,
 		anno_stop: (type, start, end, x, y, width, height) => {
 			if (!['note'].includes(type)) return;
-			abc.out_svg('<rect class="abc-hit" data-start="' + start + '" data-end="' + end + '" tabindex="0" role="button" x="');
+			abc.out_svg('<rect class="music-hit" data-start="' + start + '" data-end="' + end + '" tabindex="0" role="button" x="');
 			abc.out_sxsy(x, '" y="', y);
 			abc.out_svg('" width="' + width.toFixed(2) + '" height="' + height.toFixed(2) + '"/>');
 		}

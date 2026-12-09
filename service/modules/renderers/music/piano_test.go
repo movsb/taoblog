@@ -1,4 +1,4 @@
-package abc
+package music
 
 import (
 	"crypto/sha256"
@@ -32,7 +32,7 @@ func TestPianoAssets(t *testing.T) {
 		t.Fatalf("expected 30 piano samples, got %d", len(piano.Zones))
 	}
 	covered, total := 0, 0
-	paths := []string{"/abc/piano/piano.json", "/abc/piano/README", "/abc/script.js", "/abc/style.css"}
+	paths := []string{"/music/piano/piano.json", "/music/piano/README", "/music/script.js", "/music/style.css"}
 	for _, zone := range piano.Zones {
 		if zone.Low != covered || zone.Root < zone.Low || zone.Root > zone.High || zone.High < zone.Low || !strings.HasSuffix(zone.File, ".mp3") {
 			t.Fatalf("invalid piano zone: %+v", zone)
@@ -51,7 +51,7 @@ func TestPianoAssets(t *testing.T) {
 		}
 		total += len(data)
 		covered = zone.High + 1
-		paths = append(paths, "/abc/piano/"+zone.File)
+		paths = append(paths, "/music/piano/"+zone.File)
 	}
 	if covered != 128 || total > 3<<20 {
 		t.Fatalf("piano coverage %d, sample bytes %d", covered, total)
@@ -66,7 +66,7 @@ func TestPianoAssets(t *testing.T) {
 		}
 	}
 	response := httptest.NewRecorder()
-	handler.ServeHTTP(response, httptest.NewRequest("GET", "/abc/render.js", nil))
+	handler.ServeHTTP(response, httptest.NewRequest("GET", "/music/render.js", nil))
 	if response.Code != 404 {
 		t.Fatal("private assets exposed")
 	}

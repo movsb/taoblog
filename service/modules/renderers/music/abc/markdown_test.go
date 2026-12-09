@@ -13,15 +13,15 @@ func TestMarkdown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, `class="abc-score"`) || !strings.Contains(out, "后续正文") {
+	if !strings.Contains(out, `class="music-score"`) || !strings.Contains(out, "后续正文") {
 		t.Fatal(out)
 	}
-	for _, markup := range []string{`class="abc-time"`, `class="abc-play"`, `class="abc-current"`, `class="abc-duration"`} {
+	for _, markup := range []string{`class="music-time"`, `class="music-play"`, `class="music-current"`, `class="music-duration"`} {
 		if !strings.Contains(out, markup) {
 			t.Fatalf("missing controls or hidden source: %s", markup)
 		}
 	}
-	if strings.Contains(out, `type="range"`) || strings.Contains(out, `class="abc-stop"`) || strings.Contains(out, `class="abc-selection"`) {
+	if strings.Contains(out, `type="range"`) || strings.Contains(out, `class="music-stop"`) || strings.Contains(out, `class="music-selection"`) {
 		t.Fatal("extra playback controls or status output")
 	}
 	if strings.Contains(out, "<summary>") || strings.Contains(out, "<textarea") || strings.Contains(out, "CDEF|GABc|") || strings.Contains(out, "ABC 源码") {

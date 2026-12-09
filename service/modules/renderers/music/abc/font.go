@@ -21,7 +21,7 @@ type musicFont struct {
 	etag   string
 }
 
-func (f *musicFont) url() string { return dynamic.URL("abc" + f.path) }
+func (f *musicFont) url() string { return dynamic.URL("music/abc" + f.path) }
 
 // The pinned abc2svg core embeds one fixed TrueType font. Decode it once;
 // leave the upstream source unchanged so generation checksums stay valid.
@@ -46,7 +46,7 @@ var loadMusicFont = sync.OnceValues(func() (*musicFont, error) {
 	hash := fmt.Sprintf("%x", sha256.Sum256(data))
 	return &musicFont{
 		data: data, path: "/fonts/music-" + hash + ".ttf",
-		family: "taoblog-abc-" + hash, etag: `"` + hash + `"`,
+		family: "taoblog-music-" + hash, etag: `"` + hash + `"`,
 	}, nil
 })
 

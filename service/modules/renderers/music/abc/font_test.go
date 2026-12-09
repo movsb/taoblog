@@ -27,7 +27,7 @@ func TestSharedMusicFont(t *testing.T) {
 		}
 	}
 	handler := dynamic.New(func() {})
-	path := "/abc" + font.path
+	path := "/music/abc" + font.path
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
 	if response.Code != http.StatusOK || !bytes.Equal(response.Body.Bytes(), font.data) || response.Header().Get("Content-Type") != "font/ttf" || response.Header().Get("ETag") != font.etag || !strings.Contains(response.Header().Get("Cache-Control"), "immutable") {
@@ -48,7 +48,7 @@ func TestSharedMusicFont(t *testing.T) {
 	t.Logf("Shared music font: %d bytes", len(font.data))
 	// Include the resource when generating a standalone browser fixture.
 	if fixture := os.Getenv("ABC_BROWSER_FIXTURE"); fixture != "" {
-		target := filepath.Join(filepath.Dir(fixture), "v3/dynamic/abc", font.path)
+		target := filepath.Join(filepath.Dir(fixture), "v3/dynamic/music/abc", font.path)
 		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
 			t.Fatal(err)
 		}

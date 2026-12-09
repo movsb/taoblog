@@ -1,4 +1,4 @@
-package abc
+package music
 
 import (
 	"io/fs"
@@ -19,6 +19,6 @@ func browserHandler(root fs.FS, directory string) http.Handler {
 	fileServer := http.FileServer(http.FS(files))
 	mux.Handle("GET /script.js", fileServer)
 	mux.Handle("GET /style.css", fileServer)
-	mux.HandleFunc("/", serveMusicFont)
+	mux.HandleFunc("/", http.NotFound)
 	return mux
 }

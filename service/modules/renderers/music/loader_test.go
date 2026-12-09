@@ -1,4 +1,4 @@
-package abc
+package music
 
 import (
 	"net/http/httptest"
@@ -16,14 +16,14 @@ func TestLazyBrowserAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.Contains(scripts, string(loader)) || strings.Contains(scripts, "const loadSamples =") {
-		t.Fatal("global bundle must contain only the ABC loader")
+		t.Fatal("global bundle must contain only the music loader")
 	}
-	if strings.Contains(styles, ".abc-score") {
-		t.Fatal("ABC styles still included globally")
+	if strings.Contains(styles, ".music-score") {
+		t.Fatal("music styles still included globally")
 	}
 	for _, file := range []string{"script.js", "style.css"} {
 		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, httptest.NewRequest("GET", "/abc/"+file, nil))
+		handler.ServeHTTP(response, httptest.NewRequest("GET", "/music/"+file, nil))
 		want, err := assets.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)
@@ -34,7 +34,7 @@ func TestLazyBrowserAssets(t *testing.T) {
 	}
 	for _, file := range []string{"render.js", "abc2svg-1.js", "sndgen.js"} {
 		response := httptest.NewRecorder()
-		handler.ServeHTTP(response, httptest.NewRequest("GET", "/abc/"+file, nil))
+		handler.ServeHTTP(response, httptest.NewRequest("GET", "/music/"+file, nil))
 		if response.Code != 404 {
 			t.Fatalf("private asset %s exposed", file)
 		}
