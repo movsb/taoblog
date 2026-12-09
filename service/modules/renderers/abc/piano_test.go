@@ -32,7 +32,7 @@ func TestPianoAssets(t *testing.T) {
 		t.Fatalf("expected 30 piano samples, got %d", len(piano.Zones))
 	}
 	covered, total := 0, 0
-	paths := []string{"/abc/piano/piano.json", "/abc/piano/README"}
+	paths := []string{"/abc/piano/piano.json", "/abc/piano/README", "/abc/script.js", "/abc/style.css"}
 	for _, zone := range piano.Zones {
 		if zone.Low != covered || zone.Root < zone.Low || zone.Root > zone.High || zone.High < zone.Low || !strings.HasSuffix(zone.File, ".mp3") {
 			t.Fatalf("invalid piano zone: %+v", zone)
@@ -66,7 +66,7 @@ func TestPianoAssets(t *testing.T) {
 		}
 	}
 	response := httptest.NewRecorder()
-	handler.ServeHTTP(response, httptest.NewRequest("GET", "/abc/script.js", nil))
+	handler.ServeHTTP(response, httptest.NewRequest("GET", "/abc/render.js", nil))
 	if response.Code != 404 {
 		t.Fatal("private assets exposed")
 	}

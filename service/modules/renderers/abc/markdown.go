@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"html"
 	"io"
-	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -26,7 +25,7 @@ import (
 //go:generate go run generate.go
 //go:generate sass --style compressed --no-source-map style.scss style.css
 
-//go:embed abc2svg-1.js sndgen.js render.js script.js style.css
+//go:embed abc2svg-1.js sndgen.js render.js loader.js script.js style.css
 var assets embed.FS
 
 //go:embed piano/*
@@ -36,9 +35,8 @@ func init() {
 	dynamic.RegisterInit("abc", func(mod *dynamic.Module) {
 		root := utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))
 		mod.WithRoots(pianoAssets, pianoAssets, assets, root)
-		mod.WithStyles("style.css")
-		mod.WithScripts("script.js")
-		mod.WithHandler(http.HandlerFunc(serveMusicFont))
+		mod.WithScripts("loader.js")
+		mod.WithHandler(browserHandler(root, string(dir.SourceAbsoluteDir())))
 	})
 }
 
