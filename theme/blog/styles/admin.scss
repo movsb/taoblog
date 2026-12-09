@@ -819,7 +819,7 @@ body.admin.editor {
 			max-height: none;
 			background: var(--color-bg);
 		}
-		#editor-container { position: relative; }
+		#editor-container { position: relative; border-radius: 10px; overflow: hidden; }
 		#preview-container { padding: 16px; border-radius: 10px; }
 		.TinyMDE, textarea { padding: 16px; border-radius: 10px; border: 1px solid var(--border-color); }
 		.TinyMDE { overflow: auto; line-height: 1.6; }
