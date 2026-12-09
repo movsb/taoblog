@@ -387,3 +387,45 @@ testMailForm.onsubmit = async (e) => {
 		testMailStatus.setAttribute('aria-busy', 'false');
 	}
 };
+
+const testR2Dialog = document.getElementById('test-r2-dialog');
+const testR2Status = document.getElementById('test-r2-status');
+const testR2Results = document.getElementById('test-r2-results');
+const testR2Run = document.getElementById('test-r2-run');
+let testingR2 = false;
+document.getElementById('test-r2').onclick = () => testR2Dialog.showModal();
+document.getElementById('test-r2-close').onclick = () => testR2Dialog.close();
+document.getElementById('test-r2-form').onsubmit = async (e) => {
+	e.preventDefault();
+	if (testingR2) return;
+	testingR2 = true;
+	testR2Run.disabled = true;
+	testR2Results.replaceChildren();
+	testR2Status.textContent = '正在验证上传、列表和下载，请稍候...';
+	testR2Status.setAttribute('aria-busy', 'true');
+	try {
+		const config = {};
+		for (const name of ['endpoint', 'region', 'access_key_id', 'access_key_secret', 'bucket_name']) {
+			config[name] = formBackupR2.elements[`backup_r2_${name}`].value;
+		}
+		const response = await fetch(new URL('config/test-r2', location.href), {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ config }),
+		});
+		const result = await response.json();
+		for (const step of result.steps || []) {
+			const item = document.createElement('li');
+			item.textContent = `${step.name}：${step.ok ? '成功' : '失败'}${step.error ? `（${step.error}）` : ''}`;
+			testR2Results.append(item);
+		}
+		if (!response.ok) throw new Error(result.error || '请求失败');
+		testR2Status.textContent = result.ok ? '全部测试通过，测试对象已清理。' : `测试未全部通过，请查看各项结果。测试对象：${result.key}`;
+	} catch (error) {
+		testR2Status.textContent = `测试失败：${error.message || error}`;
+	} finally {
+		testingR2 = false;
+		testR2Run.disabled = false;
+		testR2Status.setAttribute('aria-busy', 'false');
+	}
+};

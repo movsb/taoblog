@@ -386,8 +386,22 @@ div.menu-row .menu-actions {
 	<p>
 		<input type="submit" class="bold" value="保存">
 		<span id="save-backup-r2-icon"></span>
+		<button type="button" id="test-r2">测试...</button>
 	</p>
 </form>
+
+<dialog id="test-r2-dialog" aria-labelledby="test-r2-title">
+	<form id="test-r2-form">
+		<h2 id="test-r2-title">测试 S3/R2 接口</h2>
+		<p>使用当前填写的配置，无需先保存。<br>上传临时文本，验证列表和下载内容后自动删除。</p>
+		<p id="test-r2-status" role="status" aria-live="polite"></p>
+		<ul id="test-r2-results"></ul>
+		<p>
+			<button type="submit" id="test-r2-run">开始测试</button>
+			<button type="button" id="test-r2-close">关闭</button>
+		</p>
+	</form>
+</dialog>
 
 </div>
 <script src="config.js"></script>

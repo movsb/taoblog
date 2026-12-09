@@ -104,7 +104,7 @@ type S3Compatible struct {
 func NewS3(c *cc.OSSConfig, pathStyle bool) (Client, error) {
 	// https://developers.cloudflare.com/r2/examples/aws/aws-sdk-go/
 	cfg, err := config.LoadDefaultConfig(context.TODO(),
-		config.WithRegion("auto"),
+		config.WithRegion(utils.IIF(c.Region == "", "auto", c.Region)),
 		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
 			c.AccessKeyID, c.AccessKeySecret, ``,
 		)),
