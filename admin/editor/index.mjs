@@ -7,7 +7,14 @@ document.addEventListener('DOMContentLoaded', () => {
 	form.showDraftRecovery(TaoBlog.postDraft);
 	console.log('form', form);
 
-	TaoBlog.vim.bind('[a]s', async ()=>{
+	// 在捕获阶段处理，确保编辑区获得焦点时也能保存。
+	document.addEventListener('keydown', async event => {
+		if (event.isComposing || event.altKey || event.shiftKey ||
+			!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
 		await form.triggerSubmit();
-	});
+	}, true);
 }, {once: true});
