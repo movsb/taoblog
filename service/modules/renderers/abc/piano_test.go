@@ -1,9 +1,12 @@
 package abc
 
 import (
-	"encoding/binary"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
+	"math"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/movsb/taoblog/service/modules/dynamic"
@@ -11,12 +14,11 @@ import (
 
 func TestPianoAssets(t *testing.T) {
 	var piano struct {
-		SampleRate int `json:"sampleRate"`
-		Zones      []struct {
-			Low, High, Start, End int
-			LoopStart, LoopEnd    int
-			Root                  int
-			Gain, Release         float64
+		Zones []struct {
+			Low, High, Root int
+			File            string
+			Bytes           int
+			SHA256          string
 		} `json:"zones"`
 	}
 	metadata, err := pianoAssets.ReadFile("piano/piano.json")
@@ -26,29 +28,37 @@ func TestPianoAssets(t *testing.T) {
 	if err := json.Unmarshal(metadata, &piano); err != nil {
 		t.Fatal(err)
 	}
-	wav, err := pianoAssets.ReadFile("piano/piano.wav")
-	if err != nil {
-		t.Fatal(err)
+	if len(piano.Zones) != 30 {
+		t.Fatalf("expected 30 piano samples, got %d", len(piano.Zones))
 	}
-	if string(wav[:4]) != "RIFF" || string(wav[8:12]) != "WAVE" || string(wav[36:40]) != "data" {
-		t.Fatal("invalid WAV")
-	}
-	if binary.LittleEndian.Uint32(wav[24:28]) != uint32(piano.SampleRate) {
-		t.Fatal("sample rate mismatch")
-	}
-	frames := int(binary.LittleEndian.Uint32(wav[40:44])) / 2
-	covered := 0
+	covered, total := 0, 0
+	paths := []string{"/abc/piano/piano.json", "/abc/piano/README"}
 	for _, zone := range piano.Zones {
-		if zone.Low != covered || zone.End > frames || zone.End <= zone.Start || zone.LoopStart < 0 || zone.LoopEnd <= zone.LoopStart || zone.LoopEnd > zone.End-zone.Start || zone.Root < zone.Low || zone.Root > zone.High || zone.Gain <= 0 || zone.Release <= 0 {
+		if zone.Low != covered || zone.Root < zone.Low || zone.Root > zone.High || zone.High < zone.Low || !strings.HasSuffix(zone.File, ".mp3") {
 			t.Fatalf("invalid piano zone: %+v", zone)
 		}
+		data, err := pianoAssets.ReadFile("piano/" + zone.File)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(data) != zone.Bytes || fmt.Sprintf("%x", sha256.Sum256(data)) != zone.SHA256 {
+			t.Fatalf("sample mismatch: %s", zone.File)
+		}
+		for note := max(21, zone.Low); note <= min(108, zone.High); note++ {
+			if math.Abs(float64(note-zone.Root)) > 1 {
+				t.Fatalf("piano pitch %d uses distant sample %d", note, zone.Root)
+			}
+		}
+		total += len(data)
 		covered = zone.High + 1
+		paths = append(paths, "/abc/piano/"+zone.File)
 	}
-	if covered != 128 {
-		t.Fatalf("only %d MIDI pitches covered", covered)
+	if covered != 128 || total > 3<<20 {
+		t.Fatalf("piano coverage %d, sample bytes %d", covered, total)
 	}
+	t.Logf("30 piano samples: %d bytes (%.2f MiB)", total, float64(total)/(1<<20))
 	handler := dynamic.New(func() {})
-	for _, path := range []string{"/abc/piano/piano.json", "/abc/piano/piano.wav"} {
+	for _, path := range paths {
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, httptest.NewRequest("GET", path, nil))
 		if response.Code != 200 || response.Body.Len() == 0 {

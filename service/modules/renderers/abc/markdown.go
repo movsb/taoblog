@@ -71,7 +71,7 @@ func (*ABC) RenderFencedCodeBlock(w io.Writer, _ string, _ parser.Attributes, so
 	if err != nil {
 		return err
 	}
-	_, err = io.WriteString(w, `<div class="abc-score" data-piano="`+html.EscapeString(dynamic.URL("abc/piano/piano.json"))+`" data-events="`+data+`"><div class="abc-sheet">`+result.SVG+`<div class="abc-controls" hidden><span class="abc-time"><span class="abc-current">0:00</span> / <span class="abc-duration">0:00</span></span><button type="button" class="abc-play" title="播放" data-playing="false"></button></div></div></div>`)
+	_, err = io.WriteString(w, `<div class="abc-score" data-piano="`+html.EscapeString(dynamic.URL("abc/piano/piano.json"))+`" data-events="`+data+`"><div class="abc-notation" tabindex="0">`+result.SVG+`</div><div class="abc-controls" hidden><span class="abc-time"><span class="abc-current">0:00</span> / <span class="abc-duration">0:00</span></span><button type="button" class="abc-play" title="播放" data-playing="false"></button></div></div>`)
 	return err
 }
 

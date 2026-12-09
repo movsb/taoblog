@@ -11,30 +11,43 @@
 		return context.resume();
 	};
 	const players = new Set();
-	const pianoCache = new Map();
+	const pianoCache = new Map(), sampleCache = new Map();
 	const loadPiano = url => {
 		if (!pianoCache.has(url)) {
 			const pending = (async () => {
-				const [metadataResponse, audioResponse] = await Promise.all([
-					fetch(url), fetch(new URL('piano.wav', new URL(url, location.href)))
-				]);
-				if (!metadataResponse.ok || !audioResponse.ok) throw new Error('钢琴音源加载失败，请重试');
-				const metadata = await metadataResponse.json();
-				const audio = await context.decodeAudioData(await audioResponse.arrayBuffer());
-				// decodeAudioData may resample to the device rate. Convert SF2 frame
-				// offsets before splitting the packed waveform into individual samples.
-				const ratio = audio.sampleRate / metadata.sampleRate;
-				return metadata.zones.map(zone => {
-					const begin = Math.round(zone.start * ratio), end = Math.round(zone.end * ratio);
-					const buffer = context.createBuffer(1, end - begin, audio.sampleRate);
-					buffer.copyToChannel(audio.getChannelData(0).subarray(begin, end), 0);
-					return { ...zone, buffer, loopStart: zone.loopStart / metadata.sampleRate, loopEnd: zone.loopEnd / metadata.sampleRate };
-				});
+				const response = await fetch(url);
+				if (!response.ok) throw new Error('钢琴音源加载失败，请重试');
+				const metadata = await response.json();
+				return metadata.zones.map(zone => ({ ...zone, loop: false, loopStart: 0, loopEnd: 0, tune: 0, scale: 1, gain: .5, decay: 1, sustain: 0, release: .25 }));
 			})();
 			pianoCache.set(url, pending);
 			pending.catch(() => { if (pianoCache.get(url) === pending) pianoCache.delete(url); });
 		}
 		return pianoCache.get(url);
+	};
+	const findZone = (piano, pitch) => piano.find(zone => pitch >= zone.low && pitch < zone.high + 1);
+	const loadSamples = async (url, piano, events, isCurrent) => {
+		const needed = Array.from(new Set(events.map(event => findZone(piano, event.pitch)).filter(Boolean)));
+		// Single-note auditions load one sample. Scores share decoded samples;
+		// failed loads can be retried, with at most four concurrent downloads per playback.
+		let index = 0;
+		await Promise.all(Array.from({ length: Math.min(4, needed.length) }, async () => {
+			while (index < needed.length && isCurrent()) {
+				const zone = needed[index++];
+				if (zone.buffer) continue;
+				const sampleURL = new URL(zone.file, new URL(url, location.href)).href;
+				if (!sampleCache.has(sampleURL)) {
+					const pending = (async () => {
+						const response = await fetch(sampleURL);
+						if (!response.ok) throw new Error('钢琴采样加载失败，请重试');
+						return context.decodeAudioData(await response.arrayBuffer());
+					})();
+					sampleCache.set(sampleURL, pending);
+					pending.catch(() => { if (sampleCache.get(sampleURL) === pending) sampleCache.delete(sampleURL); });
+				}
+				zone.buffer = await sampleCache.get(sampleURL);
+			}
+		}));
 	};
 	const initialize = () => {
 		// Remove source elements from previously cached rendered articles too.
@@ -69,7 +82,7 @@
 			const duration = score.querySelector('.abc-duration');
 			const total = Math.max(0, ...events.map(event => event.time + event.duration));
 			const formatTime = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-			let cursor = 0;
+			let cursor = 0, previewing = false;
 			duration.textContent = formatTime(total);
 			const setProgress = time => {
 				cursor = Math.max(0, Math.min(total, time));
@@ -90,6 +103,7 @@
 			};
 			const player = { score, stop: () => {
 				generation++;
+				previewing = false;
 				if (pendingClick?.player === player) cancelPendingClick();
 				clearTimeout(frame);
 				for (const node of nodes) { node.source.stop(); node.source.disconnect(); node.gain.disconnect(); }
@@ -107,7 +121,8 @@
 				player.stop();
 				active = player;
 				const token = generation;
-				setPlaying(true);
+				previewing = preview;
+				setPlaying(!preview);
 				playButton.disabled = false;
 
 				try {
@@ -119,6 +134,8 @@
 					const from = preview ? 0 : seekTime ?? (position === undefined ? 0 : seeks[position]);
 					if (!Number.isFinite(from)) { player.stop(); return; }
 					const sequence = preview ? previews?.[position] || events.filter(event => event.start === position && event.time === seeks[position]).map(event => ({ ...event, time: 0 })) : events.filter(event => event.time + event.duration > from + 1e-6).map(event => ({ ...event, time: Math.max(from, event.time), duration: event.duration - Math.max(0, from - event.time) }));
+					await loadSamples(score.dataset.piano, piano, sequence, () => token === generation);
+					if (token !== generation) return;
 					index = 0;
 					origin = context.currentTime + .05 - from;
 					if (!sequence.length) { player.stop(); return; }
@@ -128,11 +145,11 @@
 					const tick = () => {
 						if (token !== generation) return;
 						const now = context.currentTime - origin;
-						if (!preview) setProgress(now);
+						if (!preview) setProgress(Math.max(from, now));
 						while (index < sequence.length && sequence[index].time <= now + 1.2) {
 							const event = sequence[index++];
 							if (event.time + event.duration <= now) continue;
-							const zone = piano.find(zone => event.pitch >= zone.low && event.pitch < zone.high + 1);
+							const zone = findZone(piano, event.pitch);
 							if (!zone) continue;
 							const source = context.createBufferSource(), gain = context.createGain();
 							const start = Math.max(context.currentTime, origin + event.time);
@@ -162,7 +179,9 @@
 				} catch (error) { if (token === generation) { player.stop(); playButton.title = '播放失败：' + error.message; } }
 			};
 			playButton.addEventListener('click', () => {
-				if (active === player) { player.stop(); }
+				if (active === player && !previewing && pendingClick?.player !== player) { player.stop(); return; }
+				const selected = score.querySelector('.abc-hit.is-selected');
+				if (selected) play(Number(selected.dataset.start));
 				else play(undefined, false, cursor >= total ? 0 : cursor);
 			});
 			const select = hit => {

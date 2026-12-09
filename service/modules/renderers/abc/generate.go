@@ -7,19 +7,18 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"crypto/sha1"
 	"crypto/sha256"
-	"encoding/base64"
-	"encoding/binary"
 	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"log"
-	"math"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -33,7 +32,6 @@ core/svg.js core/tune.js core/lyrics.js core/gchord.js core/tail.js core/modules
 var checksums = map[string]string{
 	"abc2svg-1.js": "4908b355a083fa5f8761a09f53d930404c61e782b7dc23fa513c95bdfff6dd1f",
 	"sndgen.js":    "e854a29bdc89b2841c661f852d6bd126c32b3191afc4eb2cb3d05076864441f5",
-	"Scc1t2/0.js":  "a2a037cac1e06a4ed018633eec3d0a49a1a5b8b6a3319bdd123fa942f48e5589",
 }
 
 func main() {
@@ -81,14 +79,11 @@ func generate(archive string) error {
 	}
 	for name, expected := range checksums {
 		value := outputs[name]
-		if name == "Scc1t2/0.js" {
-			value = files[name]
-		}
 		if fmt.Sprintf("%x", sha256.Sum256(value)) != expected {
 			return fmt.Errorf("unexpected %s checksum: %s", version, name)
 		}
 	}
-	piano, err := buildPiano(files["Scc1t2/0.js"])
+	piano, err := buildTonePiano()
 	if err != nil {
 		return err
 	}
@@ -108,7 +103,7 @@ func generate(archive string) error {
 }
 
 func readArchive(input io.Reader) (map[string][]byte, error) {
-	wanted := map[string]bool{"util/sndgen.js": true, "Scc1t2/0.js": true, "COPYING": true, "COPYING.LESSER": true}
+	wanted := map[string]bool{"util/sndgen.js": true, "COPYING": true, "COPYING.LESSER": true}
 	for _, name := range coreFiles {
 		wanted[name] = true
 	}
@@ -149,116 +144,130 @@ func readArchive(input io.Reader) (map[string][]byte, error) {
 	return files, nil
 }
 
-// buildPiano decodes the SF2 data without executing its JavaScript wrapper.
-func buildPiano(source []byte) (map[string][]byte, error) {
-	parts := bytes.SplitN(source, []byte("'"), 3)
-	if len(parts) != 3 {
-		return nil, fmt.Errorf("invalid piano wrapper")
+// Tone.js distributes these CC BY 3.0 Salamander recordings as compact MP3s.
+const toneCommit = "869b6f8d9cddb47d966238c012041480b1ce517a"
+const toneBaseURL = "https://raw.githubusercontent.com/Tonejs/audio/" + toneCommit + "/salamander/"
+
+type toneSample struct {
+	File    string
+	Pitch   int
+	BlobSHA string
+	Size    int
+}
+
+var toneSamples = []toneSample{
+	{"A0.mp3", 21, "0f8ccd9719dcad3fc5999b8cb3fd21486dfafd6a", 113969},
+	{"C1.mp3", 24, "2b840fc55266201f40769bbfb3c721c7f6ed55fc", 110199},
+	{"Ds1.mp3", 27, "a5d68f53d927dfdd405828984bd65dd6792c36d7", 120625},
+	{"Fs1.mp3", 30, "254ecc45bc5d91d6667095e9aa8f29e05b4a3fac", 115010},
+	{"A1.mp3", 33, "0b2ff3a2688c890f3aaa6b98805cb8959d997890", 115061},
+	{"C2.mp3", 36, "3fca8d06f2544e9203439b83fc609ffdf7ff7174", 110357},
+	{"Ds2.mp3", 39, "9e7cf544f0656a3cb9fcebd2c6e9d4da4efb8eda", 110796},
+	{"Fs2.mp3", 42, "3d1de69b4a8c8644512c775360561c0db6b6db35", 102320},
+	{"A2.mp3", 45, "c46996922c542f7a2ccf881a268e7a1ce008458b", 81678},
+	{"C3.mp3", 48, "14daa30a2a796149883396b60ef84a3e16e48206", 78036},
+	{"Ds3.mp3", 51, "ba3cc489b1fbde1fc14b5f5d6001bf76a3845721", 78717},
+	{"Fs3.mp3", 54, "c0971905449a89cab35ec7c5d654ea344a9cb90b", 77933},
+	{"A3.mp3", 57, "57924c5572fd136eca8e4dad444a8d8e22b7bbc5", 74526},
+	{"C4.mp3", 60, "d5f5819d32641247e33a452df3c81bd3f71422e8", 78718},
+	{"Ds4.mp3", 63, "f13123332b689eaa5af6e15e8522c09b6823aeb0", 73519},
+	{"Fs4.mp3", 66, "780ba594653d6774b55ef1bcdc3d7513156b269d", 68219},
+	{"A4.mp3", 69, "3b19af879f0e0bc07a02cff767b3ff4e95400884", 61148},
+	{"C5.mp3", 72, "7064bc84bf13b14f2d8e7ec2dcfa69b2c80a8c06", 68920},
+	{"Ds5.mp3", 75, "9a6a24b7076dbdf922a6540896dd058ab56841ec", 58179},
+	{"Fs5.mp3", 78, "5d4fcac5facadbe2a449af7a066fe24fb6dea782", 51597},
+	{"A5.mp3", 81, "d17d5532527d4af7fccfbc7638af3dbc1ec5e9f3", 45747},
+	{"C6.mp3", 84, "c8e20f649bc1ab5d91803c2d97e4c279553496cc", 28065},
+	{"Ds6.mp3", 87, "14b38cd4717f5f7cfa1c4748341dcf7de3fd294b", 31395},
+	{"Fs6.mp3", 90, "ba3e062847ff431b0f9cafdcff6ce7f6ee5a46f2", 26478},
+	{"A6.mp3", 93, "8464e29082f6ecff0491759b7c98ec424df60fda", 30013},
+	{"C7.mp3", 96, "4cf780bba322f85942dadfeb08f55693028569c0", 18963},
+	{"Ds7.mp3", 99, "ea3e885f21f330c7313350f74fd58911b5948777", 22136},
+	{"Fs7.mp3", 102, "431195300fbb91e9dbc3332b48063e17d35d9066", 22709},
+	{"A7.mp3", 105, "5e5aa4dc53b2825684740467a194ee9ac6fd76b8", 18730},
+	{"C8.mp3", 108, "9297538c383fddc416b618a37697180e302d5b14", 18914},
+}
+
+// gitBlobSHA checks downloaded files against the blobs of the pinned commit.
+func gitBlobSHA(data []byte) string {
+	hash := sha1.New()
+	fmt.Fprintf(hash, "blob %d\x00", len(data))
+	hash.Write(data)
+	return fmt.Sprintf("%x", hash.Sum(nil))
+}
+
+func buildTonePiano() (map[string][]byte, error) {
+	client := &http.Client{Timeout: time.Minute}
+	download := func(name string) ([]byte, error) {
+		response, err := client.Get(toneBaseURL + name)
+		if err != nil {
+			return nil, err
+		}
+		defer response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("download piano %s: %s", name, response.Status)
+		}
+		return io.ReadAll(io.LimitReader(response.Body, 2<<20))
 	}
-	encoded := bytes.ReplaceAll(parts[1], []byte("\\\n"), nil)
-	data, err := base64.StdEncoding.DecodeString(string(encoded))
+	basePath := "piano/salamander-" + toneCommit[:12] + "/"
+	values := make([][]byte, len(toneSamples))
+	errors := make([]error, len(toneSamples))
+	var workers sync.WaitGroup
+	jobs := make(chan int)
+	for range 4 {
+		workers.Go(func() {
+			for i := range jobs {
+				sample := toneSamples[i]
+				value, err := os.ReadFile(basePath + sample.File)
+				if err != nil || len(value) != sample.Size || gitBlobSHA(value) != sample.BlobSHA {
+					value, err = download(sample.File)
+				}
+				if err == nil && (len(value) != sample.Size || gitBlobSHA(value) != sample.BlobSHA) {
+					err = fmt.Errorf("unexpected Tone.js sample checksum: %s", sample.File)
+				}
+				values[i], errors[i] = value, err
+			}
+		})
+	}
+	for i := range toneSamples {
+		jobs <- i
+	}
+	close(jobs)
+	workers.Wait()
+	outputs := map[string][]byte{}
+	var zones []map[string]any
+	for i, sample := range toneSamples {
+		if errors[i] != nil {
+			return nil, errors[i]
+		}
+		outputs[basePath+sample.File] = values[i]
+		low, high := 0, 127
+		if i > 0 {
+			low = (toneSamples[i-1].Pitch+sample.Pitch)/2 + 1
+		}
+		if i+1 < len(toneSamples) {
+			high = (sample.Pitch + toneSamples[i+1].Pitch) / 2
+		}
+		zones = append(zones, map[string]any{
+			"low": low, "high": high, "root": sample.Pitch,
+			"file":  "salamander-" + toneCommit[:12] + "/" + sample.File,
+			"bytes": len(values[i]), "sha256": fmt.Sprintf("%x", sha256.Sum256(values[i])),
+		})
+	}
+	readme, err := download("README")
 	if err != nil {
 		return nil, err
 	}
-	chunks := map[string][]byte{}
-	if err := readChunks(data, chunks); err != nil {
-		return nil, err
-	}
-	headers, bags, generators, pcm := chunks["shdr"], chunks["ibag"], chunks["igen"], chunks["smpl"]
-	if len(headers) == 0 || len(headers)%46 != 0 || len(bags) < 8 || len(bags)%4 != 0 || len(generators)%4 != 0 || len(pcm) == 0 {
-		return nil, fmt.Errorf("invalid SF2 piano tables")
-	}
-	var zones []map[string]any
-	for index := 0; index+4 < len(bags); index += 4 {
-		begin, end := int(binary.LittleEndian.Uint16(bags[index:])), int(binary.LittleEndian.Uint16(bags[index+4:]))
-		if begin > end || end*4 > len(generators) {
-			return nil, fmt.Errorf("invalid SF2 zone")
-		}
-		gen := map[uint16]int{}
-		for i := begin * 4; i < end*4; i += 4 {
-			gen[binary.LittleEndian.Uint16(generators[i:])] = int(int16(binary.LittleEndian.Uint16(generators[i+2:])))
-		}
-		sample, ok := gen[53]
-		if !ok {
-			continue
-		}
-		if sample < 0 || (sample+1)*46 > len(headers) {
-			return nil, fmt.Errorf("invalid SF2 sample")
-		}
-		header := headers[sample*46 : (sample+1)*46]
-		start, finish := int(binary.LittleEndian.Uint32(header[20:])), int(binary.LittleEndian.Uint32(header[24:]))
-		loopStart, loopEnd := int(binary.LittleEndian.Uint32(header[28:])), int(binary.LittleEndian.Uint32(header[32:]))
-		if binary.LittleEndian.Uint16(header[44:]) != 1 || binary.LittleEndian.Uint32(header[36:]) != 22050 || start >= finish || finish*2 > len(pcm) || loopStart < start || loopEnd > finish || loopStart >= loopEnd {
-			return nil, fmt.Errorf("invalid mono 22050 Hz piano sample")
-		}
-		get := func(key uint16, fallback int) int {
-			if value, ok := gen[key]; ok {
-				return value
-			}
-			return fallback
-		}
-		keys := get(43, 0x7f00) & 0xffff
-		zones = append(zones, map[string]any{
-			"low": keys & 255, "high": keys >> 8,
-			"start": start, "end": finish,
-			"loopStart": loopStart - start, "loopEnd": loopEnd - start,
-			"loop":    get(54, 0)&1 != 0,
-			"root":    get(58, int(header[40])),
-			"tune":    float64(get(51, 0)) + float64(get(52, 0)+int(int8(header[41])))/100,
-			"scale":   float64(get(56, 100)) / 100,
-			"gain":    math.Pow(10, -float64(get(48, 0))/200),
-			"decay":   math.Exp2(float64(get(36, -12000)) / 1200),
-			"sustain": float64(get(37, 0)) / 10,
-			"release": math.Exp2(float64(get(38, -12000)) / 1200),
-		})
-	}
-	if len(zones) != 10 || zones[0]["low"] != 0 || zones[9]["high"] != 127 {
-		return nil, fmt.Errorf("unexpected piano key coverage")
-	}
+	outputs["piano/README"] = readme
 	metadata, err := json.MarshalIndent(map[string]any{
-		"name": "Scc1t2 piano1", "sampleRate": 22050,
-		"sourceSHA256": fmt.Sprintf("%x", sha256.Sum256(source)), "zones": zones,
+		"name":   "Salamander Grand Piano (Tone.js MP3)",
+		"author": "Alexander Holm", "license": "CC BY 3.0",
+		"source": "https://github.com/Tonejs/audio/tree/" + toneCommit + "/salamander",
+		"zones":  zones,
 	}, "", "\t")
 	if err != nil {
 		return nil, err
 	}
-	// A single mono PCM WAV holds all samples; JSON stores their frame offsets.
-	var wav bytes.Buffer
-	wav.WriteString("RIFF")
-	binary.Write(&wav, binary.LittleEndian, uint32(36+len(pcm)))
-	wav.WriteString("WAVEfmt ")
-	for _, value := range []any{uint32(16), uint16(1), uint16(1), uint32(22050), uint32(44100), uint16(2), uint16(16)} {
-		binary.Write(&wav, binary.LittleEndian, value)
-	}
-	wav.WriteString("data")
-	binary.Write(&wav, binary.LittleEndian, uint32(len(pcm)))
-	wav.Write(pcm)
-	return map[string][]byte{"piano/piano.wav": wav.Bytes(), "piano/piano.json": append(metadata, '\n')}, nil
-}
-
-func readChunks(data []byte, chunks map[string][]byte) error {
-	for offset := 0; offset < len(data); {
-		if len(data)-offset < 8 {
-			return fmt.Errorf("truncated RIFF chunk")
-		}
-		name := string(data[offset : offset+4])
-		size := int(binary.LittleEndian.Uint32(data[offset+4:]))
-		end := offset + 8 + size
-		if end > len(data) {
-			return fmt.Errorf("invalid RIFF chunk size")
-		}
-		block := data[offset+8 : end]
-		if name == "RIFF" || name == "LIST" {
-			if len(block) < 4 {
-				return fmt.Errorf("invalid RIFF container")
-			}
-			if err := readChunks(block[4:], chunks); err != nil {
-				return err
-			}
-		} else {
-			chunks[name] = block
-		}
-		offset = end + size%2
-	}
-	return nil
+	outputs["piano/piano.json"] = append(metadata, '\n')
+	return outputs, nil
 }

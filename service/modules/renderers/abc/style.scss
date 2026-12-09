@@ -1,21 +1,24 @@
 .abc-score {
 	margin: 1em 0;
-	width: 100%;
-}
-
-.abc-sheet {
 	position: relative;
 	box-sizing: border-box;
 	width: 100%;
-	overflow-x: auto;
-	padding: clamp(16px, 3vw, 24px);
+	max-height: 80vh;
+	overflow: hidden;
 	color: #292722;
 	background: #fffdf8;
 	border: 1px solid #e6e1d7;
 	border-radius: var(--border-radius);
 }
 
-.abc-sheet svg {
+.abc-notation {
+	box-sizing: border-box;
+	max-height: calc(80vh - 2px);
+	overflow: auto;
+	padding: clamp(16px, 3vw, 24px);
+}
+
+.abc-notation svg {
 	display: block;
 	fill: currentColor;
 	max-width: 100%;
@@ -48,6 +51,7 @@
 
 .abc-controls {
 	position: absolute;
+	z-index: 1;
 	right: 12px;
 	bottom: 12px;
 }

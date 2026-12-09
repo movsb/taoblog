@@ -15,7 +15,7 @@ CDEF|GABc|
 ````
 
 后端在项目已有的 Go JavaScript 运行时中执行 abc2svg，生成 SVG、音符与源码的映射及播放时间线，不需要 Node.js、jsdom 或浏览器。
-前端只加载交互脚本，使用 Web Audio 播放本地托管的 Scc1t2 钢琴采样，不加载 ABC 解析或排版引擎。音源在首次播放时加载并缓存，加载失败可重试，加载过程中也可停止。
+前端只加载交互脚本，使用 Web Audio 播放本地托管的 Tone.js Salamander MP3 钢琴采样，不加载 ABC 解析或排版引擎。首次播放只加载所需音区，采样解码后缓存复用，加载失败可重试，加载过程中也可停止。
 
 - 纸张内部右下角依次显示“当前时间 / 总时长”和播放/暂停图标按钮，按钮外圈指示播放进度，不显示底部状态文字。
 - 单击音符只试听该音符，双击从该处继续播放，并同步高亮。单击等待 250ms 以区分双击；和弦试听只包含所选符号的音，不混入其他声部。
@@ -48,24 +48,27 @@ CDEF|GABc|
 
 ## 钢琴采样
 
-`piano/piano.wav` 与 `piano/piano.json` 从同一官方 v1.23.7 源码包的 `Scc1t2/0.js` 提取。
-音源名为 Scc1t2 piano1；上游致谢地址：http://www.ibiblio.org/thammer/HammerSound/localfiles/soundfonts/ 。
-保留了 10 个采样分区、原始 PCM、音高校正、循环点、衰减和释放参数。
-分区覆盖 MIDI 0–127，支持分数音高；转换时未执行源文件中的 JavaScript。
+使用 Alexander Holm 录制的 Yamaha C5（Salamander Grand Piano），来自 Tone.js 的网页 MP3 分发版。
+30 个立体声采样覆盖 A0–C8，每三个半音一个采样，合计 2,012,677 字节（约 1.92 MiB）。
+播放单个音符只加载一个 MP3；连续播放只加载当前曲段用到的采样，最多四个并发请求。
+录音自然衰减，不使用原先的短循环；播放器保留暂停、选中处续播和进度环。
+这是单力度层的网页采样，不是原始 16 力度层完整音库。
 
-重新生成：`go generate ./service/modules/renderers/abc`。
-原始文件的 SHA-256 保存在 `piano/piano.json` 中。音源共约 186 KiB，仅首次播放请求；前端缓存解码后的采样并在多份乐谱之间共享。
+固定来源提交：`869b6f8d9cddb47d966238c012041480b1ce517a`。
+生成时校验 Git blob 哈希和大小，下载后将 SHA-256 写入 `piano/piano.json`。
+样本地址包含固定提交前缀，运行时完全由本站提供。
+许可为 CC BY 3.0，作者、来源与修改说明见 `PIANO-LICENSE.md`，上游 README 保存在 `piano/README`。
 
-样式在 `style.scss` 中维护，执行 `go generate ./service/modules/renderers/abc` 生成被 Git 忽略的 `style.css`。
+样式在 `style.scss` 中维护，由 Sass 生成被 Git 忽略的 `style.css`。
 
 ## 生成上游资源
 
 运行 `go generate ./service/modules/renderers/abc`，需要 Go 和 Sass。
-`generate.go`（带 `//go:build ignore`，由 `go run generate.go` 执行） 下载固定的官方 v1.23.7 源码包，校验核心、播放模块和原始钢琴音源的 SHA-256，再生成：
+`generate.go`（带 `//go:build ignore`，由 `go run generate.go` 执行） 下载固定的官方 v1.23.7 源码包，校验核心、播放模块的 SHA-256，并校验固定提交的 Tone.js 采样哈希，再生成：
 
 - `abc2svg-1.js`：拼接上游核心源码。
 - `sndgen.js`：复制上游播放序列器。
-- `piano/piano.wav`、`piano/piano.json`：由同一 Go 生成器提取钢琴采样。
+- `piano/salamander-<commit>/*.mp3`、`piano/piano.json`、`piano/README`：下载和索引网页钢琴采样。
 - `COPYING`、`COPYING.LESSER`：保留上游许可证。
 
 随后 Sass 从 `style.scss` 生成 `style.css`。
@@ -74,3 +77,5 @@ CDEF|GABc|
 `data-events` 使用单字母字段名的 JSON，再以 Base64 编码；前端解码后恢复可读字段名。它是内部传输格式，不用于加密。
 
 音乐字体从固定版本核心中解码一次，经 `WithHandler` 提供带 SHA-256 的 `/abc/fonts/music-<hash>.ttf` 动态资源。SVG 使用短 URL 和独立字体名，浏览器长期缓存，不再在每段 SVG 中重复内嵌 Base64 字体。
+
+播放按钮在有选中音符时从选中处开始；没有选择时从暂停位置续播。试听或等待单击判定期间点击播放按钮，也会直接从选中处连续播放。
