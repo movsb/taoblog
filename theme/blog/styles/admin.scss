@@ -94,6 +94,36 @@ body.admin.profile {
 		white-space: nowrap;
 		&:hover { text-decoration: none; filter: brightness(1.1); }
 	}
+	.profile-actions {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		flex-shrink: 0;
+		button { margin: 0; padding: 6px 16px; font-size: .85em; }
+	}
+	#account-dialog {
+		width: 480px;
+		max-width: calc(100vw - 32px);
+		max-height: calc(100dvh - 32px);
+		box-sizing: border-box;
+		overflow: auto;
+		padding: 24px;
+		border-radius: 16px;
+		background: var(--color-bg);
+		&::backdrop { background: #0007; }
+		input {
+			&:focus { border-color: var(--accent-color); }
+			&:focus-visible { outline: none; }
+		}
+	}
+	.account-dialog-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		h2 { margin: 0; font-size: 1.1em; }
+		button { margin: 0; padding: 0 8px; border-color: transparent; font-size: 1.4em; line-height: 1.2; }
+	}
 	.profile-section {
 		margin-top: 32px;
 		h2 { margin: 0 0 14px; font-size: 1em; }
@@ -119,10 +149,7 @@ body.admin.profile {
 		.entry-arrow { margin-left: auto; color: rgb(from var(--color-fg) r g b / .5); }
 	}
 	.account-settings {
-		padding: 0 24px;
-		border: 1px solid var(--border-color);
-		border-radius: 12px;
-		background: var(--color-bg);
+		padding: 0;
 	}
 	.setting-row {
 		display: flex;
@@ -130,12 +157,14 @@ body.admin.profile {
 		justify-content: space-between;
 		gap: 24px;
 		padding: 20px 0;
-		& + .setting-row { border-top: 1px solid var(--border-color); }
+		& ~ .setting-row { border-top: 1px solid var(--border-color); }
 		> div { min-width: 0; flex: 1; }
-		h3 { margin: 0; font-size: .9em; font-weight: normal; }
+		h3, label { margin: 0; font-size: .9em; font-weight: normal; }
+		h3 label { font-size: inherit; }
+		[role=status]:empty { display: none; }
 		p { margin: 5px 0 0; font-size: .8em; color: rgb(from var(--color-fg) r g b / .7); }
 		button { flex-shrink: 0; margin: 0; font-size: .8em; min-height: 36px; }
-		input { width: 100%; margin: 10px 0 0; font-size: .75em; color: rgb(from var(--color-fg) r g b / .7); }
+		input { width: 100%; margin: 10px 0 0; font-size: .9em; padding: 4px 8px; }
 	}
 	#profile-status { margin: 8px 0 0; font-size: .8em; color: var(--accent-color); }
 	#profile-status:empty { display: none; }
@@ -155,15 +184,20 @@ body.admin.profile {
 		clip-path: inset(50%);
 		white-space: nowrap;
 	}
+	@media (hover: none) and (pointer: coarse) {
+		.setting-row input { font-size: 16px; }
+	}
 	@media (max-width: 600px) {
 		padding: 24px 16px;
 		.profile-header { margin-bottom: 24px; }
 		.profile-card { flex-wrap: wrap; padding: 24px; gap: 16px; }
 		.avatar-button { width: 72px; height: 72px; }
 		.profile-intro h1 { font-size: 1.5em; }
-		.write-button { width: 100%; box-sizing: border-box; }
+		.profile-actions { width: 100%; flex-direction: row; }
+		.profile-actions > * { flex: 1; }
+		.write-button { gap: 12px; padding: 10px 16px; }
 		.management-links { grid-template-columns: 1fr; }
-		.account-settings { padding: 0 16px; }
+		#account-dialog { padding: 20px; }
 		.setting-row { gap: 12px; }
 		.calendar-row { flex-wrap: wrap; > div { flex-basis: 100%; } }
 	}

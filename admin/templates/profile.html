@@ -26,7 +26,10 @@
 			<h1 id="profile-name">{{.User.Nickname}}</h1>
 			<p>记录想法，继续写下你的故事。</p>
 		</div>
-		<a class="write-button" href="editor?new=1&amp;type=markdown">写文章 <span aria-hidden="true">↗</span></a>
+		<div class="profile-actions">
+			<a class="write-button" href="editor?new=1&amp;type=markdown">写文章 <span aria-hidden="true">↗</span></a>
+			<button type="button" id="open-account-settings">账号设置</button>
+		</div>
 	</section>
 	<section class="profile-section" aria-labelledby="content-heading">
 		<h2 id="content-heading">内容管理</h2>
@@ -38,16 +41,22 @@
 			<a href="reorder"><span class="entry-icon" aria-hidden="true">↑</span><span><strong>置顶排序</strong><small>把想被看见的文章放在前面</small></span><span class="entry-arrow" aria-hidden="true">↗</span></a>
 		</nav>
 	</section>
-	<section class="profile-section" aria-labelledby="account-heading">
-		<h2 id="account-heading">账号设置</h2>
+	<dialog id="account-dialog" aria-labelledby="account-heading">
+		<header class="account-dialog-header"><h2 id="account-heading">账号设置</h2><button type="button" id="close-account-settings" aria-label="关闭账号设置" title="关闭">×</button></header>
 		<div class="account-settings">
-			<div class="setting-row"><div><h3>昵称</h3><p id="nickname">{{.User.Nickname}}</p></div><button id="change-nickname" type="button">修改<span class="visually-hidden">昵称</span></button></div>
-			<div class="setting-row"><div><h3>邮箱</h3><p id="email">{{ with .User.Email }}{{ . }}{{ else }}未设置{{ end }}</p></div><button id="change-email" type="button">修改<span class="visually-hidden">邮箱</span></button></div>
-			<div class="setting-row"><div><h3>通行密钥</h3><p>已注册 {{ len .PublicKeys }} 个，用于安全登录</p></div><button onclick="register()" type="button">添加</button></div>
+			<form class="setting-row" id="nickname-form">
+				<div><label for="nickname">昵称</label><p class="field-value">{{.User.Nickname}}</p><input hidden id="nickname" name="nickname" type="text" value="{{.User.Nickname}}" autocomplete="nickname"><p role="status"></p></div>
+				<button type="button" class="edit-account-field"><span class="action-label">编辑</span><span class="visually-hidden">昵称</span></button>
+			</form>
+			<form class="setting-row" id="email-form">
+				<div><label for="email">邮箱</label><p class="field-value">{{ with .User.Email }}{{ . }}{{ else }}未设置{{ end }}</p><input hidden id="email" name="email" type="email" value="{{.User.Email}}" autocomplete="email" placeholder="未设置"><p role="status"></p></div>
+				<button type="button" class="edit-account-field"><span class="action-label">编辑</span><span class="visually-hidden">邮箱</span></button>
+			</form>
+			<div class="setting-row"><div><h3>通行密钥</h3><p>已注册 <span id="passkey-count">{{ len .PublicKeys }}</span> 个，用于安全登录</p></div><button onclick="register()" type="button">添加</button></div>
 			<div class="setting-row calendar-row"><div><h3><label for="calendar-url">日历订阅</label></h3><p>在日历应用中订阅博客动态</p><input id="calendar-url" type="url" value="{{ .CalendarURL }}" readonly></div><button id="copy-calendar" type="button">复制链接</button></div>
 		</div>
 		<p id="profile-status" role="status" aria-live="polite"></p>
-	</section>
+	</dialog>
 	<footer class="profile-footer">
 		<a href="/">返回博客</a>
 		<div><button onclick="switchUser()" type="button">切换账号</button><a href="logout">退出登录</a></div>

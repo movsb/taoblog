@@ -8,6 +8,8 @@ async function register() {
 	try {
 		let wa = new WebAuthn();
 		await wa.register();
+		const count = document.getElementById('passkey-count');
+		count.textContent = String(Number(count.textContent) + 1);
 		alert('新的通行密钥注册成功。');
 	} catch(e) {
 		if (e instanceof DOMException && ["NotAllowedError", "AbortError"].includes(e.name)) {
@@ -31,52 +33,83 @@ async function switchUser() {
 	}
 }
 
-document.getElementById('change-nickname').addEventListener('click', async () => {
-	const elem = document.getElementById('nickname');
-	const current = elem.textContent;
-	const name = prompt('请输入新的昵称：', current);
-	if(name === null) { return; }
-	if(name != current) {
-		const rsp = await fetch(`/v3/users/${userID}`, {
-			method: 'PATCH',
-			body: JSON.stringify({
-				user: {
-					nickname: name,
-				},
-				update_nickname: true,
-			}),
-		})
-		if(!rsp.ok) {
-			alert('修改失败。');
-			return;
-		}
-		elem.textContent = name;
-		document.getElementById('profile-name').textContent = name;
+const accountDialog = document.getElementById('account-dialog');
+const accountForms = ['nickname', 'email'].map(field => document.getElementById(`${field}-form`));
+let pendingAccountSaves = 0;
+
+function setAccountEditing(form, editing) {
+	form.querySelector('input').hidden = !editing;
+	form.querySelector('.field-value').hidden = editing;
+	form.querySelector('.action-label').textContent = editing ? '保存' : '编辑';
+}
+
+document.getElementById('open-account-settings').addEventListener('click', () => {
+	for (const form of accountForms) {
+		form.reset();
+		setAccountEditing(form, false);
+		form.querySelector('[role=status]').textContent = '';
 	}
+	document.getElementById('profile-status').textContent = '';
+	accountDialog.inert = true;
+	try {
+		accountDialog.showModal();
+	} finally {
+		accountDialog.inert = false;
+	}
+});
+document.getElementById('close-account-settings').addEventListener('click', () => accountDialog.close());
+accountDialog.addEventListener('cancel', event => {
+	if (pendingAccountSaves) { event.preventDefault(); }
 });
 
-document.getElementById('change-email').addEventListener('click', async () => {
-	const elem = document.getElementById('email');
-	const current = elem.textContent;
-	const name = prompt('请输入新的邮箱：', current.includes('@') ? current : '');
-	if(name === null) { return; }
-	if(name != current) {
-		const rsp = await fetch(`/v3/users/${userID}`, {
-			method: 'PATCH',
-			body: JSON.stringify({
-				user: {
-					email: name,
-				},
-				update_email: true,
-			}),
-		})
-		if(!rsp.ok) {
-			alert('修改失败。');
+for (const field of ['nickname', 'email']) {
+	const form = document.getElementById(`${field}-form`);
+	const input = form.elements[field];
+	const button = form.querySelector('.edit-account-field');
+	const status = form.querySelector('[role=status]');
+	button.addEventListener('click', () => {
+		if (input.hidden) {
+			status.textContent = '';
+			setAccountEditing(form, true);
+			input.focus();
+		} else {
+			form.requestSubmit();
+		}
+	});
+	form.addEventListener('submit', async event => {
+		event.preventDefault();
+		if (button.disabled || input.hidden || !form.reportValidity()) { return; }
+		const value = input.value;
+		if (value === input.defaultValue) {
+			status.textContent = '';
+			setAccountEditing(form, false);
 			return;
 		}
-		elem.textContent = name;
-	}
-});
+		pendingAccountSaves++;
+		button.disabled = input.disabled = true;
+		document.getElementById('close-account-settings').disabled = true;
+		status.textContent = '保存中…';
+		try {
+			const response = await fetch(`/v3/users/${userID}`, {
+				method: 'PATCH',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ user: { [field]: value }, [`update_${field}`]: true }),
+			});
+			if (!response.ok) { throw new Error('保存失败，请重试。'); }
+			input.defaultValue = value;
+			form.querySelector('.field-value').textContent = value || '未设置';
+			setAccountEditing(form, false);
+			if (field === 'nickname') { document.getElementById('profile-name').textContent = value; }
+			status.textContent = '已保存。';
+		} catch (error) {
+			status.textContent = error.message || '保存失败，请重试。';
+		} finally {
+			pendingAccountSaves--;
+			button.disabled = input.disabled = false;
+			document.getElementById('close-account-settings').disabled = pendingAccountSaves > 0;
+		}
+	});
+}
 
 /** @type {HTMLImageElement} */
 const avatarImg = document.getElementById('avatar');
