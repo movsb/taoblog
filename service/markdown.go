@@ -9,6 +9,7 @@ import (
 	"github.com/movsb/taoblog/protocols/go/proto"
 	"github.com/movsb/taoblog/service/models"
 	"github.com/movsb/taoblog/service/modules/renderers"
+	"github.com/movsb/taoblog/service/modules/renderers/abc"
 	"github.com/movsb/taoblog/service/modules/renderers/alerts"
 	"github.com/movsb/taoblog/service/modules/renderers/audio_player"
 	"github.com/movsb/taoblog/service/modules/renderers/auto_image_border"
@@ -167,6 +168,7 @@ func (s *Service) renderMarkdown(
 		renderers.WithFencedCodeBlockRenderer(`reminder`, reminders.New()),
 		renderers.WithFencedCodeBlockRenderer(`plantuml`, plantuml.New(plantuml.WithContext(ctx), plantuml.WithFileCache(s.fileCache.GetOrLoad))),
 		renderers.WithFencedCodeBlockRenderer(`pikchr`, pikchr.New()),
+		renderers.WithFencedCodeBlockRenderer(`abc`, abc.New()),
 		renderers.WithFencedCodeBlockRenderer(`dot`, graph_viz.New()),
 		renderers.WithFencedCodeBlockRenderer(`genealogy`, genealogy.New()),
 		// renderers.WithFencedCodeBlockRenderer(`rss`, rss.New(s.rssTask, int(postId))),

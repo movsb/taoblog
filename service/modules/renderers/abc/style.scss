@@ -1,0 +1,119 @@
+.abc-score {
+	margin: 1em 0;
+	width: 100%;
+}
+
+.abc-sheet {
+	position: relative;
+	box-sizing: border-box;
+	width: 100%;
+	overflow-x: auto;
+	padding: clamp(16px, 3vw, 24px);
+	color: #292722;
+	background: #fffdf8;
+	border: 1px solid #e6e1d7;
+	border-radius: var(--border-radius);
+}
+
+.abc-sheet svg {
+	display: block;
+	fill: currentColor;
+	max-width: 100%;
+	height: auto;
+}
+
+.abc-hit {
+	fill: transparent;
+	cursor: pointer;
+	pointer-events: all;
+}
+
+.abc-hit:hover, .abc-hit:focus, .abc-hit.is-selected {
+	fill: #5599ee;
+	fill-opacity: .25;
+	outline: none;
+}
+
+.abc-hit.is-playing {
+	fill: #e9a52b;
+	fill-opacity: .5;
+}
+
+.abc-time {
+	display: none;
+	font-size: .85em;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.abc-controls {
+	position: absolute;
+	right: 12px;
+	bottom: 12px;
+}
+
+.abc-controls:not([hidden]) {
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	gap: .6em;
+}
+
+.abc-play {
+	position: relative;
+	display: grid;
+	place-items: center;
+	flex: 0 0 30px;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	color: inherit;
+	background: color-mix(in srgb, currentColor 8%, transparent);
+	cursor: pointer;
+}
+
+.abc-play::before {
+	content: '';
+	width: 0;
+	height: 0;
+	margin-left: 2px;
+	border-top: 5px solid transparent;
+	border-bottom: 5px solid transparent;
+	border-left: 8px solid currentColor;
+}
+
+.abc-play[data-playing="true"]::before {
+	box-sizing: border-box;
+	width: 8px;
+	height: 10px;
+	margin: 0;
+	border: 0;
+	border-left: 3px solid currentColor;
+	border-right: 3px solid currentColor;
+}
+
+.abc-play:hover {
+	background: color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.abc-play:focus-visible {
+	outline: 2px solid #5599ee;
+	outline-offset: 2px;
+}
+
+.abc-play:disabled {
+	opacity: .5;
+	cursor: default;
+}
+
+.abc-play::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: 50%;
+	background: conic-gradient(var(--accent-color, #5599ee) var(--abc-progress, 0%), color-mix(in srgb, currentColor 15%, transparent) 0);
+	mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+	pointer-events: none;
+}

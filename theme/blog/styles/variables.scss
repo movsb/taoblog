@@ -23,13 +23,16 @@
 	font-style: italic;
 }
 
+// 五线谱那里也用到了这个值
+$max_width:       850px;
+
 :root {
 --accent-color:             #ac53ac;
 --highlight-color:          rgb(from var(--accent-color) r g b / 55%);
 --font-size:                15px;
 --font-mono:                "MapleMonoNL", Monaco, Consolas, monospace;
 --font-normal:              "MapleMonoNL", Helvetica,Verdana,"Microsoft YaHei",'Noto Sans',sans-serif;
---max-width:                850px;
+--max-width:                #{$max_width};
 --border-radius:            8px;
 --code-color:               rgb(60,60,60,0.6);
 --box-shadow:               0 0 3px gray;
@@ -84,8 +87,6 @@
 --header-color :            transparent;
 }
 }
-
-$max_width:       850px;
 
 .fg-black    { color: black; }
 .fg-blue     { color: blue; }

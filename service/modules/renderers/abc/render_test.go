@@ -1,0 +1,146 @@
+package abc
+
+import (
+	"math"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+	"unicode/utf16"
+)
+
+const example = "X:1\nT:测试乐谱\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nCDEF|GABc|\n"
+
+func TestPlaybackTimeline(t *testing.T) {
+	result, err := render(example)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Events) != 8 {
+		t.Fatalf("events: %+v", result.Events)
+	}
+	for i, event := range result.Events {
+		if math.Abs(event.Time-float64(i)*.5) > .001 || math.Abs(event.Duration-.5) > .001 {
+			t.Fatalf("timing: %+v", event)
+		}
+		if !strings.Contains("CDEFGABc", string(rune(utf16.Encode([]rune(example))[event.Start]))) {
+			t.Fatalf("source mapping: %+v", event)
+		}
+	}
+	if result.Events[0].Pitch != 60 || result.Events[7].Pitch != 72 {
+		t.Fatal(result.Events)
+	}
+	for _, part := range []string{"<svg", `class="abc-hit"`, "测试乐谱"} {
+		if !strings.Contains(result.SVG, part) {
+			t.Fatalf("missing %s", part)
+		}
+	}
+	// Generate a standalone browser fixture only when explicitly requested.
+	if path := os.Getenv("ABC_BROWSER_FIXTURE"); path != "" {
+		var out strings.Builder
+		if err := New().RenderFencedCodeBlock(&out, "abc", nil, []byte(example)); err != nil {
+			t.Fatal(err)
+		}
+		html := `<!doctype html><meta charset="utf-8"><style>` + string(mustAsset(t, "style.css")) + `</style>` + out.String() + `<script>` + string(mustAsset(t, "script.js")) + `</script>`
+		if err := os.WriteFile(path, []byte(html), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func mustAsset(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := assets.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func TestRepeatsChordsTiesAndTempo(t *testing.T) {
+	for _, test := range []struct {
+		music    string
+		count    int
+		duration float64
+	}{
+		{"|: C D :|", 4, .5},
+		{"[CEG]2", 3, 1},
+		{"C-C", 1, 1},
+		{"[Q:1/4=60] C D", 2, 1},
+	} {
+		result, err := render("X:1\nM:4/4\nL:1/4\nK:C\n" + test.music + "\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Events) != test.count || math.Abs(result.Events[0].Duration-test.duration) > .001 {
+			t.Fatalf("%s: %+v", test.music, result.Events)
+		}
+	}
+}
+
+func TestIsolationAndUnsafeInput(t *testing.T) {
+	for _, source := range []string{"%%beginjs\nthrow 1\n%%endjs", "I:beginml", "X:1\r%%beginjs\rthrow 1", "K:C\n[I:loadjs foo]", strings.Repeat("C", 65537)} {
+		if _, err := render(source); err == nil {
+			t.Fatal("accepted unsafe or oversized input")
+		}
+	}
+	first, err := render(example)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := render(example)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ids := regexp.MustCompile(`\bid="([^"]+)"`)
+	seen := map[string]bool{}
+	for _, match := range ids.FindAllStringSubmatch(first.SVG, -1) {
+		seen[match[1]] = true
+	}
+	for _, match := range ids.FindAllStringSubmatch(second.SVG, -1) {
+		if seen[match[1]] {
+			t.Fatalf("duplicate SVG id: %s", match[1])
+		}
+	}
+}
+
+func TestSeekIntoTiedNote(t *testing.T) {
+	source := "X:1\nL:1/4\nK:C\nC-C D\n"
+	result, err := render(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := strings.Index(source, "C-C")
+	if result.Seeks[first] != 0 || math.Abs(result.Seeks[first+2]-.5) > .001 {
+		t.Fatalf("tie seek targets: %+v", result.Seeks)
+	}
+}
+
+func TestMarkupInTitle(t *testing.T) {
+	result, err := render("X:1\nT:</text><script>alert(1)</script>\nK:C\nCDEF|\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(result.SVG, "<script>") || strings.Contains(result.SVG, "</text><script") {
+		t.Fatal("unescaped title")
+	}
+}
+
+func TestAuditionOnlySelectedSymbol(t *testing.T) {
+	source := "X:1\nL:1/4\nK:C\nV:1\n[CEG] D-D\nV:2\nG,4\n"
+	result, err := render(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chord := result.Previews[strings.Index(source, "[CEG]")]
+	if len(chord) != 3 || chord[0].Pitch != 60 || chord[1].Pitch != 64 || chord[2].Pitch != 67 {
+		t.Fatalf("chord preview: %+v", chord)
+	}
+	position := strings.Index(source, "D-D")
+	for _, start := range []int{position, position + 2} {
+		preview := result.Previews[start]
+		if len(preview) != 1 || preview[0].Pitch != 62 || preview[0].Time != 0 || math.Abs(preview[0].Duration-.5) > .001 {
+			t.Fatalf("single note preview: %+v", preview)
+		}
+	}
+}
