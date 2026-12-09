@@ -2,11 +2,14 @@ package begin
 
 import (
 	"io"
+	"log"
 
 	"github.com/movsb/taoblog/modules/utils"
 	"github.com/movsb/taoblog/protocols/clients"
 	"github.com/movsb/taoblog/protocols/go/proto"
 	"github.com/movsb/taoblog/setup/migration"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type BackupClient struct {
@@ -59,16 +62,23 @@ func (r *_BackupProgressReader) Read(p []byte) (outN int, outErr error) {
 func (b *BackupClient) BackupFiles(postID int, writeFile func(spec *proto.FileSpec, r io.Reader) error) (outErr error) {
 	defer utils.CatchAsError(&outErr)
 
-	fileList := utils.Must1(b.cc.Blog.ListPostFiles(
+	response, err := b.cc.Blog.ListPostFiles(
 		b.cc.Context(),
 		&proto.ListPostFilesRequest{
 			PostId:             int32(postID),
 			WithGenerated:      true,
 			WithLivePhotoVideo: true,
 		},
-	)).GetFiles()
+	)
+	if status.Code(err) == codes.Unimplemented {
+		log.Printf("跳过文章 %d 的附件备份：文件系统不支持列举附件。", postID)
+		return nil
+	}
+	if err != nil {
+		return err
+	}
 
-	for _, spec := range fileList {
+	for _, spec := range response.GetFiles() {
 		func(spec *proto.FileSpec) {
 			client := utils.Must1(b.cc.Blog.GetPostFileStream(b.cc.Context(), &proto.GetPostFileStreamRequest{
 				PostId: int32(postID),

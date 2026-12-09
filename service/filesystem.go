@@ -166,7 +166,13 @@ func (s *Service) ListPostFiles(ctx context.Context, in *proto.ListPostFilesRequ
 	}
 
 	pfs := s.postDataFS.ForPost(int(in.PostId))
-	files := utils.Must1(utils.ListFiles(pfs))
+	files, err := utils.ListFiles(pfs)
+	if errors.Is(err, errors.ErrUnsupported) {
+		return nil, status.Error(codes.Unimplemented, `此文件系统不支持列举附件。`)
+	}
+	if err != nil {
+		return nil, err
+	}
 
 	filtered := make([]*proto.FileSpec, 0, len(files))
 	for _, file := range files {

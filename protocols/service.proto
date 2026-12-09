@@ -318,7 +318,7 @@ service TaoBlog {
 	}
 	// 列举文章附件列表。
 	//
-	// 如果文件系统被重载/不支持列表，可能会返回空列表。
+	// 如果文件系统被重载/不支持列表，可能会返回空列表或错误。
 	rpc ListPostFiles (ListPostFilesRequest) returns (ListPostFilesResponse) {
 		option (google.api.http) = {
 			get: "/v3/posts/{post_id=*}/files";

@@ -124,7 +124,7 @@ func ListFiles(fsys fs.FS) ([]*proto.FileSpec, error) {
 	if lfs, ok := fsys.(ListFilesFS); ok {
 		return lfs.ListFiles()
 	}
-	return nil, errors.New(`fs.ListFiles: unimplemented`)
+	return nil, fmt.Errorf("fs.ListFiles: %w", errors.ErrUnsupported)
 }
 
 ////////////////////////////////////////////////////////////////////////////////
