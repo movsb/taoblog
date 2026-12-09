@@ -1,32 +1,56 @@
 package music_test
 
 import (
+	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/movsb/taoblog/service/modules/dynamic"
+	"github.com/movsb/taoblog/service/modules/renderers"
+	assetsParser "github.com/movsb/taoblog/service/modules/renderers/assets"
+	"github.com/movsb/taoblog/service/modules/renderers/gold_utils"
+	"github.com/movsb/taoblog/service/modules/renderers/image"
 	"github.com/movsb/taoblog/service/modules/renderers/music/abc"
 	"github.com/movsb/taoblog/service/modules/renderers/music/verovio"
 )
 
 func TestSharedMusicUI(t *testing.T) {
-	var output strings.Builder
-	if err := abc.New().RenderFencedCodeBlock(&output, "abc", nil, []byte("X:1\nT:ABC\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nCDEF|GABc|\n")); err != nil {
-		t.Fatal(err)
-	}
 	xml, err := os.ReadFile("verovio/testdata/piano.musicxml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := verovio.New().RenderFencedCodeBlock(&output, "musicxml", nil, xml); err != nil {
+	var compressed bytes.Buffer
+	archive := zip.NewWriter(&compressed)
+	for name, data := range map[string][]byte{"META-INF/container.xml": []byte(`<container><rootfiles><rootfile full-path="score.xml" media-type="application/vnd.recordare.musicxml+xml"/></rootfiles></container>`), "score.xml": xml} {
+		file, err := archive.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := file.Write(data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := archive.Close(); err != nil {
 		t.Fatal(err)
 	}
-	markup := output.String()
+	web := gold_utils.NewWebFileSystem(fstest.MapFS{"score.mxl": &fstest.MapFile{Data: compressed.Bytes()}}, &url.URL{Path: "/"})
+	var referenced []string
+	md := renderers.NewMarkdown(image.New(web, image.WithRenderer(verovio.New(web), ".mxl")), renderers.WithFencedCodeBlockRenderer("abc", abc.New()), assetsParser.New(&referenced, ""))
+	markup, err := md.Render("```abc\nX:1\nT:ABC\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nCDEF|GABc|\n```\n\n![MusicXML](score.mxl)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(referenced) != 1 || referenced[0] != "score.mxl" {
+		t.Fatalf("MXL attachment not tracked: %v", referenced)
+	}
 	if strings.Count(markup, `class="music-score"`) != 2 || strings.Count(markup, `class="music-play"`) != 2 || strings.Contains(markup, `abc-`) {
 		t.Fatal("backends do not share the music UI")
 	}

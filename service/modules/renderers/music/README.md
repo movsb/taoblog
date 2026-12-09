@@ -3,9 +3,11 @@
 `music` 管理共享的乐谱 HTML、播放时间线、前端播放器、样式、按需加载和钢琴采样。两个后端分别位于：
 
 - [`abc/`](abc/README.md)：abc2svg，处理 Markdown 的 `abc` 代码块。
-- [`verovio/`](verovio/README.md)：Verovio WASM 经 wasm2go 转为 Go，处理 `musicxml` 代码块。
+- [`verovio/`](verovio/README.md)：Verovio WASM 经 wasm2go 转为 Go，处理 `![](score.mxl)` 引用的压缩 MusicXML 附件。
 
 两个后端只生成 SVG 和 `Score` 数据，再交给 `music.WriteScore` 输出统一界面。Verovio 不依赖 abc2svg；共享播放器也不依赖任何记谱格式的解析器。
+
+ABC 适合手写，继续使用代码块；MusicXML 从制谱软件导出为 `.mxl` 后上传，在文章中通过图片语法插入，不需要粘贴 XML 源码。
 
 Verovio 虽支持 ABC 导入，但[官方列出的限制](https://book.verovio.org/toolkit-reference/input-formats.html#abc)包括连音组（tuplets）、用户自定义符号和多声部；6.2.0 实测还会提示速度定义尚未完整支持。因此 ABC 暂时继续交给 abc2svg，保留现有钢琴谱兼容性。
 

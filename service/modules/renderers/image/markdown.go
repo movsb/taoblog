@@ -7,6 +7,7 @@ import (
 	"fmt"
 	std_html "html"
 	"html/template"
+	"io"
 	"log"
 	"mime"
 	"net/url"
@@ -44,12 +45,33 @@ func init() {
 type Image struct {
 	web          gold_utils.WebFileSystem
 	doNotAddTime bool
+	renderers    map[string]ResourceRenderer
 }
 
-func New(web gold_utils.WebFileSystem) *Image {
-	return &Image{
-		web: web,
+// ResourceRenderer replaces an image reference with an interactive resource.
+type ResourceRenderer interface {
+	RenderImage(io.Writer, *url.URL) error
+}
+
+type Option func(*Image)
+
+func WithRenderer(renderer ResourceRenderer, extensions ...string) Option {
+	return func(image *Image) {
+		for _, extension := range extensions {
+			image.renderers[strings.ToLower(extension)] = renderer
+		}
 	}
+}
+
+func New(web gold_utils.WebFileSystem, options ...Option) *Image {
+	image := &Image{
+		web:       web,
+		renderers: map[string]ResourceRenderer{},
+	}
+	for _, option := range options {
+		option(image)
+	}
+	return image
 }
 
 func (e *Image) Extend(m goldmark.Markdown) {
@@ -84,6 +106,9 @@ func (e *Image) renderImage(w util.BufWriter, source []byte, node ast.Node, ente
 		return ast.WalkContinue, nil
 	}
 
+	if resource := e.renderers[strings.ToLower(path.Ext(url.Path))]; resource != nil {
+		return ast.WalkSkipChildren, resource.RenderImage(w, url)
+	}
 	fileType := mime.TypeByExtension(path.Ext(url.Path))
 	switch {
 	case strings.HasPrefix(fileType, `video/`):

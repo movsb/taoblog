@@ -1,6 +1,14 @@
-# MusicXML 乐谱
+# MXL 乐谱附件
 
-在 Markdown 的 `musicxml` 围栏代码块中放入完整的 MusicXML（`score-partwise`）文档。可直接使用 [双谱表钢琴示例](testdata/piano.musicxml)。目前不接收压缩的 `.mxl` 文件。
+从制谱软件导出压缩 MusicXML（`.mxl`），上传到文章附件，在 Markdown 中通过图片语法插入：
+
+```markdown
+![夜曲 Op.9 No.2](nocturne.mxl)
+```
+
+文件管理器的“插入”操作已经使用这一语法。后端通过文章附件文件系统读取文件，按 `META-INF/container.xml` 指定的主乐谱路径读取 MusicXML（`score-partwise`），不会解压到磁盘。支持相对路径、本站绝对地址和 URL 查询参数。
+
+入口仅注册 `.mxl`，不再注册 `musicxml` 围栏代码块。内部排版测试使用[双谱表钢琴示例](testdata/piano.musicxml)。
 
 后端使用 Verovio 6.2.0 官方 WASM，经 goccy/wasm2go v0.7.0 转换为 Go 后编译进服务。不依赖 Node.js、浏览器、CGO 或运行时 WASM 引擎；部署镜像不用增加软件包。字体是官方 WASM 内嵌资源，仅通过内存中的只读文件系统提供给 Verovio，无法访问宿主文件或网络。
 
@@ -21,7 +29,7 @@ SVG 内嵌的 Base64 字体会被提取，改为带 SHA-256 的 `/music/verovio/
 
 当前统一使用钢琴音色，不模拟 MusicXML 中的其他乐器、力度和踏板。支持范围以 Verovio 的 MusicXML 导入器为准。
 
-限制：输入 1 MiB、64 页、20,000 个播放事件、30 分钟；单次渲染超时 10 秒，并限制生成代码的执行步数和内存扩展。渲染器串行复用已初始化的模块，失败后重新创建实例。
+限制：MXL 压缩文件 4 MiB、主 MusicXML 文档解压后 1 MiB、64 页、20,000 个播放事件、30 分钟；单次排版超时 10 秒，并限制生成代码的执行步数和内存扩展。渲染器串行复用已初始化的模块，失败后重新创建实例。
 
 ## 生成
 

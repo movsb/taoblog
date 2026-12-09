@@ -138,7 +138,7 @@ func (s *Service) renderMarkdown(
 
 	options = append(options,
 		media_size.New(assets, media_size.WithLocalOnly()),
-		image.New(assets),
+		image.New(assets, image.WithRenderer(verovio.New(assets), ".mxl")),
 		caption.New(assets),
 		gallery.New(),
 		task_list.New(),
@@ -170,7 +170,6 @@ func (s *Service) renderMarkdown(
 		renderers.WithFencedCodeBlockRenderer(`plantuml`, plantuml.New(plantuml.WithContext(ctx), plantuml.WithFileCache(s.fileCache.GetOrLoad))),
 		renderers.WithFencedCodeBlockRenderer(`pikchr`, pikchr.New()),
 		renderers.WithFencedCodeBlockRenderer(`abc`, abc.New()),
-		renderers.WithFencedCodeBlockRenderer(`musicxml`, verovio.New()),
 		renderers.WithFencedCodeBlockRenderer(`dot`, graph_viz.New()),
 		renderers.WithFencedCodeBlockRenderer(`genealogy`, genealogy.New()),
 		// renderers.WithFencedCodeBlockRenderer(`rss`, rss.New(s.rssTask, int(postId))),

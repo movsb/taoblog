@@ -39,7 +39,7 @@ func getHost() *host {
 }
 
 func validate(source []byte) error {
-	if len(source) > 1024*1024 {
+	if len(source) > maxXMLBytes {
 		return fmt.Errorf("MusicXML 不能超过 1 MiB")
 	}
 	decoder := xml.NewDecoder(strings.NewReader(string(source)))

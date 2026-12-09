@@ -1,26 +1,44 @@
-// Package verovio renders MusicXML using the official Verovio WASM translated
-// to Go. It shares the music score UI without a browser or Node.js on the server.
+// Package verovio renders compressed MusicXML attachments with the official
+// Verovio WASM translated to Go, sharing the music score UI.
 package verovio
 
 import (
 	"fmt"
 	"io"
+	"net/url"
 
 	"github.com/movsb/taoblog/service/modules/renderers/gold_utils"
 	"github.com/movsb/taoblog/service/modules/renderers/music"
-	"github.com/yuin/goldmark/parser"
 )
 
 //go:generate go run generate.go
 
-type MusicXML struct{}
+type MusicXML struct {
+	web gold_utils.WebFileSystem
+}
 
-func New() *MusicXML { return &MusicXML{} }
-func (*MusicXML) RenderFencedCodeBlock(w io.Writer, _ string, _ parser.Attributes, source []byte) error {
+func New(web gold_utils.WebFileSystem) *MusicXML { return &MusicXML{web: web} }
+
+func (m *MusicXML) RenderImage(w io.Writer, url *url.URL) error {
+	if err := m.renderImage(w, url); err != nil {
+		gold_utils.RenderError(w, fmt.Errorf("MXL 乐谱渲染失败：%w", err))
+	}
+	return nil
+}
+
+func (m *MusicXML) renderImage(w io.Writer, url *url.URL) error {
+	file, err := m.web.OpenURL(url.String())
+	if err != nil {
+		return fmt.Errorf("无法读取附件：%w", err)
+	}
+	defer file.Close()
+	source, err := readMXL(file)
+	if err != nil {
+		return err
+	}
 	score, err := render(source)
 	if err != nil {
-		gold_utils.RenderError(w, fmt.Errorf("MusicXML 渲染失败：%w", err))
-		return nil
+		return err
 	}
 	return music.WriteScore(w, score)
 }

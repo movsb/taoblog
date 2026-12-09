@@ -11,7 +11,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/movsb/taoblog/service/modules/renderers"
 	"github.com/movsb/taoblog/service/modules/renderers/music"
 )
 
@@ -64,11 +63,7 @@ func TestMusicXML(t *testing.T) {
 	if path := os.Getenv("VEROVIO_BROWSER_FIXTURE"); path != "" {
 		writeBrowserFixture(t, path, score)
 	}
-	md := renderers.NewMarkdown(renderers.WithFencedCodeBlockRenderer("musicxml", New()))
-	markup, err := md.Render("```musicxml\n" + string(source) + "\n```\n\n后续正文")
-	if err != nil || !strings.Contains(markup, `class="music-score"`) || !strings.Contains(markup, "后续正文") {
-		t.Fatalf("markdown: %v %s", err, markup)
-	}
+
 }
 
 func TestConcurrentScores(t *testing.T) {
