@@ -1,3 +1,13 @@
+// Match the canvas to pages that use a different body background.
+html:has(> body.admin.profile),
+html:has(> body.admin.editor),
+html:has(> body.admin.login) {
+	background-color: var(--code-bg);
+}
+@media (prefers-color-scheme: dark) {
+	html:has(> body.admin.login) { background-color: var(--color-bg); }
+}
+
 body.admin {
 	margin: 1em;
 	
