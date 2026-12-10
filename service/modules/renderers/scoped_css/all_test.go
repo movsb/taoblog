@@ -9,6 +9,11 @@ func TestAddScope(t *testing.T) {
 		after  string
 	}{
 		{
+			scope:  `:is(article.post-2370 .entry .content, #preview-container)`,
+			before: `#vrv1 path, #vrv1 rect {stroke:currentColor}`,
+			after:  `:is(article.post-2370 .entry .content, #preview-container) #vrv1 path,:is(article.post-2370 .entry .content, #preview-container) #vrv1 rect{stroke:currentColor;}`,
+		},
+		{
 			scope: `article`,
 			before: `
 table, tr td, .a, #b, :c, ::d {

@@ -116,7 +116,9 @@ func (s *Service) renderMarkdown(
 		}
 
 		options = append(options, audio_player.New(assets))
-		options = append(options, scoped_css.New(fmt.Sprintf(`article.post-%d .entry .content`, postId)))
+		// Inline styles must also apply when the rendered fragment is inserted
+		// into the editor preview instead of the published article layout.
+		options = append(options, scoped_css.New(fmt.Sprintf(`:is(article.post-%d .entry .content, #preview-container)`, postId)))
 	}
 	if !secure {
 		options = append(options,
