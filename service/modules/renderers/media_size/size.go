@@ -122,6 +122,11 @@ func (ms *MediaSize) TransformHtml(doc *goquery.Document) error {
 		// aspect-ratio 对图片无效。
 	})
 	doc.Find(`svg`).NotFunction(isStatic).Each(func(i int, s *goquery.Selection) {
+		// Nested SVG viewBoxes use drawing coordinates, not image pixels.
+		// Preserve their viewport instead of inferring dimensions from viewBox.
+		if s.ParentsFiltered(`svg`).Length() != 0 {
+			return
+		}
 		buf := bytes.NewBuffer(nil)
 		// TODO 这里效率可能有点低，直接检测根元素即可。
 		goquery.Render(buf, s)

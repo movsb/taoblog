@@ -89,18 +89,38 @@
 				if (currentTime.textContent !== label) currentTime.textContent = label;
 			};
 			setProgress(0);
+			// Repair cached markup whose nested viewBox was treated as pixel dimensions.
+			// Firefox needs the SVG viewport attributes, not just CSS percentages.
+			score.querySelectorAll('svg > svg.definition-scale').forEach(svg => {
+				svg.setAttribute('width', '100%');
+				svg.setAttribute('height', '100%');
+			});
 			// Verovio supplies note groups; bind hit areas after the SVG is laid out.
 			// Renderers can also supply hit rectangles directly.
+			const updateHitAreas = [];
 			score.querySelectorAll('.music-note[data-start]').forEach(note => {
 				const head = note.querySelector('.notehead') || note;
-				const box = head.getBBox();
-				const matrix = note.getCTM().inverse().multiply(head.getCTM());
-				const corners = [new DOMPoint(box.x, box.y), new DOMPoint(box.x + box.width, box.y + box.height)].map(point => point.matrixTransform(matrix));
 				const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-				for (const [key, value] of Object.entries({ class: 'music-hit', 'data-start': note.dataset.start, 'data-end': note.dataset.start, tabindex: '0', role: 'button', x: corners[0].x - 60, y: corners[0].y - 60, width: corners[1].x - corners[0].x + 120, height: corners[1].y - corners[0].y + 120, style: 'stroke:none' })) hit.setAttribute(key, value);
+				for (const [key, value] of Object.entries({ class: 'music-hit', 'data-start': note.dataset.start, 'data-end': note.dataset.start, tabindex: '0', role: 'button', style: 'stroke:none' })) hit.setAttribute(key, value);
+				const update = () => {
+					const noteMatrix = note.getCTM(), headMatrix = head.getCTM();
+					if (!noteMatrix || !headMatrix) return;
+					const box = head.getBBox();
+					const matrix = noteMatrix.inverse().multiply(headMatrix);
+					const corners = [new DOMPoint(box.x, box.y), new DOMPoint(box.x + box.width, box.y + box.height)].map(point => point.matrixTransform(matrix));
+					for (const [key, value] of Object.entries({ x: corners[0].x - 60, y: corners[0].y - 60, width: corners[1].x - corners[0].x + 120, height: corners[1].y - corners[0].y + 120 })) hit.setAttribute(key, value);
+				};
+				update();
+				updateHitAreas.push(update);
 				note.appendChild(hit);
 			});
+			// SVG text metrics can change after the asynchronously loaded music font arrives.
+			document.fonts?.ready.then(() => {
+				if (score.isConnected) updateHitAreas.forEach(update => update());
+			});
 			const hits = Array.from(score.querySelectorAll('.music-hit'));
+			// Stems, accidentals and glyph <use> elements belong to the same note.
+			const hitFor = target => target.closest('.music-hit') || target.closest('.music-note[data-start]')?.querySelector('.music-hit');
 			const nodes = new Set();
 			let frame = 0, generation = 0, origin = 0, index = 0, ending = 0;
 			let highlighted = '';
@@ -200,7 +220,7 @@
 				return start;
 			};
 			score.addEventListener('click', event => {
-				const hit = event.target.closest('.music-hit');
+				const hit = hitFor(event.target);
 				if (!hit) return;
 				cancelPendingClick();
 				const start = select(hit);
@@ -217,7 +237,7 @@
 				}, 250) };
 			});
 			score.addEventListener('dblclick', event => {
-				const hit = event.target.closest('.music-hit');
+				const hit = hitFor(event.target);
 				if (!hit) return;
 				event.preventDefault();
 				cancelPendingClick();

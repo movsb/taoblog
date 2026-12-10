@@ -224,6 +224,22 @@ func render(source []byte) (result music.Score, err error) {
 						class = attr.Val
 					}
 				}
+				if node.Data == "svg" && strings.Contains(" "+class+" ", " definition-scale ") {
+					// This nested SVG maps engraving units into the outer viewport.
+					// Explicit attributes also avoid Firefox's nested SVG sizing quirks.
+					for _, key := range []string{"width", "height"} {
+						found := false
+						for i := range node.Attr {
+							if node.Attr[i].Key == key {
+								node.Attr[i].Val = "100%"
+								found = true
+							}
+						}
+						if !found {
+							node.Attr = append(node.Attr, html.Attribute{Key: key, Val: "100%"})
+						}
+					}
+				}
 				if node.Data == "g" && strings.Contains(" "+class+" ", " note ") && id != "" {
 					pitch, duration, err := midi(id)
 					if err != nil {

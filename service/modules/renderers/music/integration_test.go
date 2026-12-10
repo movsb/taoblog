@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"encoding/json"
+	"github.com/PuerkitoBio/goquery"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -18,6 +19,7 @@ import (
 	assetsParser "github.com/movsb/taoblog/service/modules/renderers/assets"
 	"github.com/movsb/taoblog/service/modules/renderers/gold_utils"
 	"github.com/movsb/taoblog/service/modules/renderers/image"
+	"github.com/movsb/taoblog/service/modules/renderers/media_size"
 	"github.com/movsb/taoblog/service/modules/renderers/music/abc"
 	"github.com/movsb/taoblog/service/modules/renderers/music/verovio"
 )
@@ -43,13 +45,21 @@ func TestSharedMusicUI(t *testing.T) {
 	}
 	web := gold_utils.NewWebFileSystem(fstest.MapFS{"score.mxl": &fstest.MapFile{Data: compressed.Bytes()}}, &url.URL{Path: "/"})
 	var referenced []string
-	md := renderers.NewMarkdown(image.New(web, image.WithRenderer(verovio.New(web), ".mxl")), renderers.WithFencedCodeBlockRenderer("abc", abc.New()), assetsParser.New(&referenced, ""))
+	md := renderers.NewMarkdown(media_size.New(web, media_size.WithLocalOnly()), image.New(web, image.WithRenderer(verovio.New(web), ".mxl")), renderers.WithFencedCodeBlockRenderer("abc", abc.New()), assetsParser.New(&referenced, ""))
 	markup, err := md.Render("```abc\nX:1\nT:ABC\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nCDEF|GABc|\n```\n\n![MusicXML](score.mxl)")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(referenced) != 1 || referenced[0] != "score.mxl" {
 		t.Fatalf("MXL attachment not tracked: %v", referenced)
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(markup))
+	if err != nil {
+		t.Fatal(err)
+	}
+	inner := doc.Find(".music-notation > svg > svg.definition-scale")
+	if inner.Length() == 0 || inner.AttrOr("width", "") != "100%" || inner.AttrOr("height", "") != "100%" {
+		t.Fatal("media sizing broke the nested music SVG viewport")
 	}
 	if strings.Count(markup, `class="music-score"`) != 2 || strings.Count(markup, `class="music-play"`) != 2 || strings.Contains(markup, `abc-`) {
 		t.Fatal("backends do not share the music UI")
