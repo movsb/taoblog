@@ -22,6 +22,7 @@ func init() {
 		root := utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))
 		mod.WithRoots(pianoAssets, pianoAssets, assets, root)
 		mod.WithScripts("loader.js")
+		mod.WithStyles("style.css")
 		mod.WithHandler(browserHandler(root, string(dir.SourceAbsoluteDir())))
 	})
 }

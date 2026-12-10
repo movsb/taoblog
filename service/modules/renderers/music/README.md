@@ -15,7 +15,7 @@ Verovio 虽支持 ABC 导入，但[官方列出的限制](https://book.verovio.o
 
 统一使用 `.music-score`、`.music-notation`、`.music-hit`、`.music-controls`、`.music-play`，初始化标记为 `data-music-ready`，进度变量为 `--music-progress`。
 
-- 全局只包含轻量 `loader.js`。页面出现 `.music-score` 时才加载 `/v3/dynamic/music/style.css` 和 `script.js`，动态插入内容同样支持；资源只加载一次。
+- 样式通过 `dynamic.WithStyles` 合入页面样式，避免异步加载造成闪烁。全局脚本只包含轻量 `loader.js`，页面出现 `.music-score` 时才加载播放器 `script.js`，动态插入内容同样支持；脚本只加载一次。
 - 单击只试听所点音符或 ABC 和弦；等待 250ms 区分双击。双击从所点位置播放。
 - 播放按钮优先从选中位置开始；没有选中音符时从暂停位置继续。播放和暂停共用一个按钮，外圈指示进度。
 - 不显示时间、底部状态或源码。最高 60vh，内部滚动，控件固定在纸张内部右下角。

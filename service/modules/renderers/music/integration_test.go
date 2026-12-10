@@ -75,8 +75,8 @@ func TestSharedMusicUI(t *testing.T) {
 	if strings.Count(string(dynamic.GetScripts()), string(loader)) != 1 {
 		t.Fatal("duplicate global music loader")
 	}
-	if strings.Contains(string(dynamic.GetStyles()), ".music-score") {
-		t.Fatal("music styles loaded globally")
+	if !strings.Contains(string(dynamic.GetStyles()), ".music-score") {
+		t.Fatal("music styles missing from the dynamic bundle")
 	}
 	get := func(url string) []byte {
 		t.Helper()
@@ -130,7 +130,7 @@ func TestSharedMusicUI(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		page := `<!doctype html><meta charset="utf-8"><style>body{max-width:850px;margin:24px auto;--border-radius:6px}</style>` + markup + `<script>` + string(loader) + `</script>`
+		page := `<!doctype html><meta charset="utf-8"><style>body{max-width:850px;margin:24px auto;--border-radius:6px}` + string(dynamic.GetStyles()) + `</style>` + markup + `<script>` + string(loader) + `</script>`
 		if err := os.WriteFile(file, []byte(page), 0644); err != nil {
 			t.Fatal(err)
 		}

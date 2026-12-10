@@ -18,8 +18,8 @@ func TestLazyBrowserAssets(t *testing.T) {
 	if !strings.Contains(scripts, string(loader)) || strings.Contains(scripts, "const loadSamples =") {
 		t.Fatal("global bundle must contain only the music loader")
 	}
-	if strings.Contains(styles, ".music-score") {
-		t.Fatal("music styles still included globally")
+	if !strings.Contains(styles, ".music-score") {
+		t.Fatal("music styles missing from the dynamic bundle")
 	}
 	for _, file := range []string{"script.js", "style.css"} {
 		response := httptest.NewRecorder()

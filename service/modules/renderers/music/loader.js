@@ -1,9 +1,9 @@
 (() => {
 	let loading = false;
-	const append = (tag, url) => new Promise((resolve, reject) => {
-		const element = document.createElement(tag);
-		if (tag === 'link') { element.rel = 'stylesheet'; element.href = url; }
-		else { element.src = url; element.async = true; }
+	const append = url => new Promise((resolve, reject) => {
+		const element = document.createElement('script');
+		element.src = url;
+		element.async = true;
 		element.onload = resolve;
 		element.onerror = () => { element.remove(); reject(new Error('Music resource unavailable')); };
 		document.head.appendChild(element);
@@ -13,8 +13,7 @@
 		loading = true;
 		const base = new URL('../', new URL(score.dataset.piano, location.href));
 		try {
-			await append('link', new URL('style.css', base));
-			await append('script', new URL('script.js', base));
+			await append(new URL('script.js', base));
 			observer.disconnect(); // The full player handles subsequent dynamic content.
 		} catch {
 			loading = false;

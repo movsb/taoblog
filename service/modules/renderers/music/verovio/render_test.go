@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/movsb/taoblog/service/modules/dynamic"
 	"github.com/movsb/taoblog/service/modules/renderers/music"
 )
 
@@ -158,7 +159,7 @@ func writeBrowserFixture(t *testing.T, path string, score music.Score) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page := `<!doctype html><meta charset="utf-8"><style>body{max-width:850px;margin:24px auto;--border-radius:6px}</style>` + output.String() + `<script>` + string(loader) + `</script>`
+	page := `<!doctype html><meta charset="utf-8"><style>body{max-width:850px;margin:24px auto;--border-radius:6px}` + string(dynamic.GetStyles()) + `</style>` + output.String() + `<script>` + string(loader) + `</script>`
 	if err := os.WriteFile(path, []byte(page), 0644); err != nil {
 		t.Fatal(err)
 	}
