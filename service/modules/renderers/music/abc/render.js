@@ -21,6 +21,9 @@
 	// global. Preserved SVG indentation then becomes visible line breaks in
 	// other renderers, including Verovio's metronome and fingering text.
 	svg = svg.replace(/(\.[\w-]+) text,tspan\{white-space:pre\}/g, '$1 text,$1 tspan{white-space:pre}');
+	// Article-scoped selectors cannot cross a <use> shadow-tree boundary.
+	// Style the staff-line reference itself so its cloned path inherits stroke.
+	svg = svg.replace(/<use (?=[^>]*(?:xlink:)?href="#stdef)/g, '<use class="slW" ');
 	if (errors.length) throw new Error(errors.join('\n'));
 	if (!svg.includes('<svg')) throw new Error('没有可渲染的乐谱');
 	let events = [], seeks = {}, previews = {}, offset = 0;

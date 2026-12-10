@@ -10,11 +10,44 @@ import (
 	"unicode/utf16"
 
 	"github.com/PuerkitoBio/goquery"
+	"github.com/movsb/taoblog/service/modules/renderers/scoped_css"
 	"github.com/tdewolff/parse/v2"
 	"github.com/tdewolff/parse/v2/css"
 )
 
 const example = "X:1\nT:测试乐谱\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nCDEF|GABc|\n"
+
+func TestScopedStaffLineReferences(t *testing.T) {
+	// Repeated full-width systems trigger abc2svg's staff-path reuse.
+	result, err := render("X:1\nM:4/4\nL:1/8\nK:C\n" + strings.Repeat("CDEF GABc|CDEF GABc|\n", 4))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(`<div id="preview-container">` + result.SVG + `</div>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := scoped_css.New("#preview-container").TransformHtml(doc); err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	doc.Find("use").Each(func(_ int, use *goquery.Selection) {
+		href := use.AttrOr("href", use.AttrOr("xlink:href", ""))
+		if !strings.HasPrefix(href, "#stdef") {
+			return
+		}
+		count++
+		if !use.HasClass("slW") || !use.Is("#preview-container .slW") {
+			t.Error("staff-line use must receive scoped stroke styling outside its shadow tree")
+		}
+		if !strings.Contains(doc.Find("style").Text(), "#preview-container .slW{stroke:currentColor;fill:none;stroke-width:.7;}") {
+			t.Error("missing scoped staff-line stroke rule")
+		}
+	})
+	if count == 0 {
+		t.Fatal("no referenced staff lines checked")
+	}
+}
 
 func TestStylesDoNotAffectOtherSVGText(t *testing.T) {
 	result, err := render(example)
