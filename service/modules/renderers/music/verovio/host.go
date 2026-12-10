@@ -259,12 +259,13 @@ func (h *host) Assert_fail(_ *base.Module, condition, source, line, function int
 }
 func (h *host) Abort_js(_ *base.Module)         { panic("Verovio aborted") }
 func (h *host) Exit(_ *base.Module, code int32) { panic(fmt.Sprintf("Verovio exited: %d", code)) }
-func (h *host) Localtime_js(_ *base.Module, seconds int64, ptr int32) {
+func (h *host) Localtime_js(_ *base.Module, seconds int64, ptr int32) int32 {
 	t := time.Unix(seconds, 0).UTC()
 	values := []int{t.Second(), t.Minute(), t.Hour(), t.Day(), int(t.Month()) - 1, t.Year() - 1900, int(t.Weekday()), t.YearDay() - 1, 0, 0, 0}
 	for i, v := range values {
 		h.put32(ptr+int32(i*4), uint32(v))
 	}
+	return 0
 }
 func (h *host) Mktime_js(_ *base.Module, ptr int32) int64 {
 	t := time.Date(int(h.u32(ptr+20))+1900, time.Month(h.u32(ptr+16)+1), int(h.u32(ptr+12)), int(h.u32(ptr+8)), int(h.u32(ptr+4)), int(h.u32(ptr)), 0, time.UTC)

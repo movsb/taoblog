@@ -86,10 +86,6 @@ func render(source []byte) (result music.Score, err error) {
 	if err := validate(source); err != nil {
 		return result, err
 	}
-	source, pitches, err := sourcePitches(source)
-	if err != nil {
-		return result, err
-	}
 	renderer.Lock()
 	defer renderer.Unlock()
 	defer func() {
@@ -174,15 +170,7 @@ func render(source []byte) (result music.Score, err error) {
 		if value.Pitch == nil || *value.Pitch < 0 || *value.Pitch > 127 {
 			return 0, 0, fmt.Errorf("无效的音高：%s", id)
 		}
-		pitch := *value.Pitch
-		original, ok := pitches[id]
-		if !ok {
-			original, ok = pitches[notated(id)]
-		}
-		if ok {
-			pitch = original
-		}
-		return pitch, value.Duration / 1000, nil
+		return *value.Pitch, value.Duration / 1000, nil
 	}
 	active := map[string]int{}
 	for _, point := range points {

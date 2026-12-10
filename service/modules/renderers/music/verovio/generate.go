@@ -22,8 +22,8 @@ import (
 	"time"
 )
 
-const version = "6.2.0"
-const archiveHash = "5d9f2ec7fb2d272c880423a6bb367fffb8700aec0f6133a22b1fcfe88d6bc135"
+const version = "6.4.1"
+const archiveHash = "a8acee77326eca2494f917ea67ded0dce53f14892355ae0c1685128bbcd3ac02"
 const compilerVersion = "v0.7.0"
 const packagePath = "github.com/movsb/taoblog/service/modules/renderers/music/verovio/internal/vrv"
 
@@ -162,9 +162,16 @@ func putName(out []byte, name string) []byte {
 // Restore minified imports/exports from the pinned glue, avoiding Go case-folding
 // collisions between exports such as w and W.
 func restoreNames(wasm []byte, glue string) ([]byte, error) {
-	exports := map[string]string{"w": "initialize", "v": "memory", "na": "trap", "oa": "stack_restore", "pa": "stack_alloc", "qa": "stack_current"}
+	exports := map[string]string{"w": "initialize", "v": "memory", "__indirect_function_table": "indirect_function_table"}
 	for _, match := range regexp.MustCompile(`([_a-zA-Z0-9]+)=Module\["[^\"]+"\]=wasmExports\["([^\"]+)"\]`).FindAllStringSubmatch(glue, -1) {
 		exports[match[2]] = strings.TrimPrefix(strings.TrimLeft(match[1], "_"), "vrvToolkit_")
+	}
+	// Emscripten runtime exports are not assigned through Module, and their
+	// minified names change when toolkit exports are added between releases.
+	for _, match := range regexp.MustCompile(`([_a-zA-Z0-9]+)=wasmExports\["([^\"]+)"\]`).FindAllStringSubmatch(glue, -1) {
+		if _, exists := exports[match[2]]; !exists {
+			exports[match[2]] = strings.TrimLeft(match[1], "_")
+		}
 	}
 	_, importsText, ok := strings.Cut(glue, "var wasmImports={")
 	if !ok {
@@ -200,6 +207,7 @@ func restoreNames(wasm []byte, glue string) ([]byte, error) {
 				if err != nil {
 					return nil, err
 				}
+				originalName := name
 				if id == 2 {
 					name, err = readName(&section)
 					if err != nil {
@@ -211,7 +219,7 @@ func restoreNames(wasm []byte, glue string) ([]byte, error) {
 					name = exports[name]
 				}
 				if name == "" {
-					return nil, fmt.Errorf("unmapped WASM name")
+					return nil, fmt.Errorf("unmapped WASM name %q in section %d", originalName, id)
 				}
 				body = putName(body, name)
 				if len(section) == 0 {
