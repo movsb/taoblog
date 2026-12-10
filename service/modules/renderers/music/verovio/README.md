@@ -59,6 +59,43 @@ go test ./service/modules/renderers/music/verovio ./service/modules/renderers/mu
 
 设置 `VEROVIO_BROWSER_FIXTURE=/tmp/verovio.html` 运行测试可输出交互检查页面，资源地址仍指向本站的 `/v3/dynamic/music/`。
 
+## MusicXML 音高诊断（2026-12-10）
+
+样本为 `chopin-nocturne-op-9-no-2-e-flat-major.mxl`（肖邦夜曲 Op.9 No.2）。逐一比较原始 MusicXML 的 `pitch` 与当前集成的 Verovio 6.2.0 返回的 MIDI 音高；比较对象是未经 `sourcePitches` 修正的 Verovio 输出。
+
+共检查 1,253 个有音高的音符，发现 44 处偏差，均未显式写出 `accidental`：
+
+| MusicXML 音高 | 该类音符总数 | 错误数量 | 所在小节 |
+|---|---:|---:|---|
+| B♭ | 175 | 21 | 6、14、22、28、31 |
+| E♭ | 275 | 12 | 11、12、19、20 |
+| A♭ | 86 | 6 | 13、21、24 |
+| D♮ | 92 | 5 | 16 |
+
+其余音符未发现偏差。按小节展开：
+
+| 小节 | 错误变化 | 数量 |
+|---|---|---:|
+| 6 | B♭ → B♮ | 4 |
+| 11 | E♭ → E♮ | 2 |
+| 12 | E♭ → E♮ | 4 |
+| 13 | A♭ → A♮ | 2 |
+| 14 | B♭ → B♮ | 4 |
+| 16 | D♮ → D♭ | 5 |
+| 19 | E♭ → E♮ | 2 |
+| 20 | E♭ → E♮ | 4 |
+| 21 | A♭ → A♮ | 2 |
+| 22 | B♭ → B♮ | 4 |
+| 24 | A♭ → A♮ | 2 |
+| 28 | B♭ → B𝄫 | 6 |
+| 31 | B♭ → B𝄫 | 3 |
+
+第 14 小节的具体偏差包括 B♭5（MIDI 82 → 83）、B♭3（58 → 59，两处）、B♭4（70 → 71）。同小节前面存在 B4 的还原记号；第 11 小节存在 E2、E3 的还原记号，后面的 E♭4 被还原；第 28 小节存在 B5 的重降记号，后面其他八度和谱表中的部分 B♭ 被重降。
+
+这些结果指向临时变音被错误传播到其他八度或谱表，并非降 E 大调的调号整体失效。原始 MusicXML 的 `alter` 正确，但导出的 MEI 和 MIDI 音高已经错误；尚未定位 Verovio 内部具体出错的代码，也未在独立的原生构建中复核。
+
+修复提交 `6c14bf8d` 统一以 MusicXML 原始音高生成试听和连续播放数据。修复后核对了全部 1,253 个音符试听和 1,246 个播放事件，均与原始 MusicXML 匹配，上述 44 处一并纠正。
+
 ## 上游与许可
 
 Verovio 由 Laurent Pugin 及其他贡献者开发，使用 LGPL-3.0-or-later。许可文本见 `COPYING` 和 `COPYING.LESSER`。
