@@ -17,6 +17,10 @@
 	abc.cfmt().musicfont.src = 'url("' + fontURL + '") format("truetype")';
 	abc.tosvg('settings', '%%fullsvg ' + prefix + '\n%%pagewidth 850\n%%leftmargin 0\n%%rightmargin 0\n%%topspace 0\n');
 	abc.tosvg('score.abc', source);
+	// abc2svg scopes text to its unique font class but leaves the tspan branch
+	// global. Preserved SVG indentation then becomes visible line breaks in
+	// other renderers, including Verovio's metronome and fingering text.
+	svg = svg.replace(/(\.[\w-]+) text,tspan\{white-space:pre\}/g, '$1 text,$1 tspan{white-space:pre}');
 	if (errors.length) throw new Error(errors.join('\n'));
 	if (!svg.includes('<svg')) throw new Error('没有可渲染的乐谱');
 	let events = [], seeks = {}, previews = {}, offset = 0;

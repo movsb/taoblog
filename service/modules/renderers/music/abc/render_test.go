@@ -1,15 +1,58 @@
 package abc
 
 import (
+	"io"
 	"math"
 	"os"
 	"regexp"
 	"strings"
 	"testing"
 	"unicode/utf16"
+
+	"github.com/PuerkitoBio/goquery"
+	"github.com/tdewolff/parse/v2"
+	"github.com/tdewolff/parse/v2/css"
 )
 
 const example = "X:1\nT:测试乐谱\nM:4/4\nL:1/4\nQ:1/4=120\nK:C\nCDEF|GABc|\n"
+
+func TestStylesDoNotAffectOtherSVGText(t *testing.T) {
+	result, err := render(example)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(result.SVG + `<svg><text id="outside-text"><tspan id="outside-tspan">60</tspan></text></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := 0
+	doc.Find("style").Each(func(_ int, style *goquery.Selection) {
+		parser := css.NewParser(parse.NewInputString(style.Text()), false)
+		for {
+			grammar, _, _ := parser.Next()
+			if grammar == css.ErrorGrammar {
+				if err := parser.Err(); err != io.EOF {
+					t.Error(err)
+				}
+				break
+			}
+			if grammar != css.QualifiedRuleGrammar && grammar != css.BeginRulesetGrammar {
+				continue
+			}
+			var selector strings.Builder
+			for _, value := range parser.Values() {
+				selector.Write(value.Data)
+			}
+			rules++
+			if doc.Find(selector.String()).Filter("#outside-text, #outside-tspan").Length() != 0 {
+				t.Errorf("ABC style leaks into another SVG: %s", selector.String())
+			}
+		}
+	})
+	if rules == 0 {
+		t.Fatal("no ABC style rules checked")
+	}
+}
 
 func TestPlaybackTimeline(t *testing.T) {
 	result, err := render(example)
