@@ -18,8 +18,9 @@ Verovio 虽支持 ABC 导入，但[官方列出的限制](https://book.verovio.o
 - 样式通过 `dynamic.WithStyles` 合入页面样式，避免异步加载造成闪烁。全局脚本只包含轻量 `loader.js`，页面出现 `.music-score` 时才加载播放器 `script.js`，动态插入内容同样支持；脚本只加载一次。
 - 单击只试听所点音符或 ABC 和弦；等待 250ms 区分双击。双击从所点位置播放。
 - 播放按钮优先从选中位置开始；没有选中音符时从暂停位置继续。播放和暂停共用一个按钮，外圈指示进度。
-- 不显示时间、底部状态或源码。最高 60vh，内部滚动，控件固定在纸张内部右下角。
+- 不显示时间、底部状态或源码。最高 60vh，内部滚动，播放控件叠放在曲谱区域右下角，键盘在曲谱下面独占一行。
 - 连续播放同步高亮；不同乐谱互斥播放；移除乐谱时停止播放。
+- 纸张底部显示 A0–C8 的 88 键钢琴键盘，随播放时钟同步亮键，支持和弦、同音重叠和单音试听；暂停或停止时松开。键盘独占一行，不随曲谱滚动，窄屏可横向滚动。
 - Enter/空格试听，Shift+Enter/空格从该处连续播放。
 - 点击触发冒泡的 `music-select` 事件，`detail` 为 `{ start, end }`。ABC 使用源码 UTF-16 偏移；MusicXML 使用内部音符编号。
 
@@ -40,6 +41,7 @@ Verovio 虽支持 ABC 导入，但[官方列出的限制](https://book.verovio.o
 ```sh
 go generate ./service/modules/renderers/music/...
 go test ./service/modules/renderers/music/...
+node --test service/modules/renderers/music/script.test.mjs
 ```
 
 父目录的 `generate.go`（`//go:build ignore`）由 `go run generate.go` 执行，生成共享音源；随后 Sass 从 `style.scss` 生成压缩的 `style.css`。两个子目录各自维护后端资源的生成过程。生成文件被 Git 忽略；本地编写的 `loader.js`、`script.js` 直接维护。

@@ -11,6 +11,39 @@
 		return context.resume();
 	};
 	const players = new Set();
+	const createKeyboard = score => {
+		const namespace = 'http://www.w3.org/2000/svg';
+		const keyboard = document.createElement('div');
+		keyboard.className = 'music-keyboard';
+		const svg = document.createElementNS(namespace, 'svg');
+		svg.setAttribute('viewBox', '0 0 624 52');
+		svg.setAttribute('preserveAspectRatio', 'none');
+		const keys = new Map(), blackKeys = [];
+		const names = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+		let white = 0;
+		for (let pitch = 21; pitch <= 108; pitch++) {
+			const black = [1, 3, 6, 8, 10].includes(pitch % 12);
+			const key = document.createElementNS(namespace, 'rect');
+			const attributes = { class: `music-key music-key-${black ? 'black' : 'white'}`, 'data-pitch': pitch, x: black ? white * 12 - 3.8 : white * 12 + .3, y: .3, width: black ? 7.6 : 11.4, height: black ? 32 : 51.4, rx: 1 };
+			for (const [name, value] of Object.entries(attributes)) key.setAttribute(name, value);
+			const title = document.createElementNS(namespace, 'title');
+			title.textContent = `${names[pitch % 12]}${Math.floor(pitch / 12) - 1}`;
+			key.appendChild(title);
+			keys.set(pitch, key);
+			if (black) blackKeys.push(key);
+			else { svg.appendChild(key); white++; }
+		}
+		blackKeys.forEach(key => svg.appendChild(key));
+		keyboard.appendChild(svg);
+		score.appendChild(keyboard);
+		let pressed = new Set();
+		return pitches => {
+			const next = new Set(Array.from(pitches, pitch => Math.round(pitch)));
+			for (const pitch of pressed) if (!next.has(pitch)) keys.get(pitch)?.classList.remove('is-playing');
+			for (const pitch of next) if (!pressed.has(pitch)) keys.get(pitch)?.classList.add('is-playing');
+			pressed = next;
+		};
+	};
 	const pianoCache = new Map(), sampleCache = new Map();
 	const loadPiano = url => {
 		if (!pianoCache.has(url)) {
@@ -89,6 +122,7 @@
 				if (currentTime.textContent !== label) currentTime.textContent = label;
 			};
 			setProgress(0);
+			const pressKeys = createKeyboard(score);
 			// Repair cached markup whose nested viewBox was treated as pixel dimensions.
 			// Firefox needs the SVG viewport attributes, not just CSS percentages.
 			score.querySelectorAll('svg > svg.definition-scale').forEach(svg => {
@@ -138,6 +172,7 @@
 				for (const node of nodes) { node.source.stop(); node.source.disconnect(); node.gain.disconnect(); }
 				nodes.clear();
 				highlight(new Set());
+				pressKeys([]);
 				playButton.disabled = false;
 				setPlaying(false);
 				if (active === player) active = null;
@@ -200,7 +235,11 @@
 							source.start(start);
 							source.stop(start + duration + zone.release);
 						}
-						highlight(new Set(sequence.filter(event => event.time >= from && event.time <= now && event.time + event.duration > now).map(event => event.start)));
+						// Use the audio clock, not the scheduling lookahead. A set keeps
+						// overlapping instances of the same pitch held until the last ends.
+						const sounding = sequence.filter(event => event.time <= now && event.time + event.duration > now);
+						highlight(new Set(sounding.map(event => event.start)));
+						pressKeys(sounding.map(event => event.pitch));
 						if (now >= ending + Math.max(...piano.map(zone => zone.release)) + .05) { player.stop(); return; }
 						frame = setTimeout(tick, 50);
 					};

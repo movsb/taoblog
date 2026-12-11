@@ -1,4 +1,6 @@
 .music-score {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
 	margin: 1em 0;
 	position: relative;
 	box-sizing: border-box;
@@ -12,11 +14,43 @@
 }
 
 .music-notation {
+	grid-area: 1 / 1;
+	min-height: 0;
 	box-sizing: border-box;
 	max-height: calc(60vh - 2px);
 	overflow: auto;
 	padding: clamp(16px, 3vw, 24px);
 }
+
+.music-keyboard {
+	grid-area: 2 / 1;
+	overflow-x: auto;
+	padding: 8px 12px;
+	border-top: 1px solid #e6e1d7;
+	background: #f2eee5;
+
+	> svg {
+		display: block;
+		width: 100%;
+		min-width: 624px;
+		height: 52px;
+		border-radius: 0;
+		// The keyboard has its own light surface; the theme's media dimming
+		// would turn white keys gray in dark mode.
+		filter: none;
+		pointer-events: none;
+	}
+}
+
+.music-key {
+	stroke: #ada79b;
+	stroke-width: .6;
+}
+
+.music-key-white { fill: #fff; }
+.music-key-black { fill: #292722; }
+.music-key.is-playing { fill: #5599ee; }
+.music-key-black.is-playing { fill: #3476ca; }
 
 .music-notation > svg {
 	display: block;
@@ -62,10 +96,11 @@
 }
 
 .music-controls {
-	position: absolute;
+	grid-area: 1 / 1;
+	align-self: end;
+	justify-self: end;
 	z-index: 1;
-	right: 12px;
-	bottom: 12px;
+	margin: 12px;
 }
 
 .music-controls:not([hidden]) {
