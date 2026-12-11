@@ -436,7 +436,7 @@ export class PostFormUI {
 			submitButton.disabled = true;
 			this._savingPost = true;
 			this._form.inert = true;
-			await this._draftRequests;
+			this._previewRequestID++;
 			await this._updatePost();
 			this._setContentChanged(false);
 			window.location = `/${TaoBlog.post_id}/`;
@@ -546,6 +546,7 @@ export class PostFormUI {
 	 * @param {boolean} saveDraft
 	 */
 	async updatePreview(content, saveDraft = false) {
+		if (this._savingPost) { return; }
 		const id = TaoBlog.post_id;
 		const post = TaoBlog.posts[id];
 		const requestID = ++this._previewRequestID;
@@ -558,6 +559,7 @@ export class PostFormUI {
 				id, post.source_type, content,
 				saveDraft, post.modified, this._draftTime,
 			);
+			if (this._savingPost || requestID !== this._previewRequestID) { return; }
 			if (saveDraft) {
 				this._draftStatus.hidden = true;
 			}
@@ -574,6 +576,7 @@ export class PostFormUI {
 			this._pathsInUse = rsp.paths || [];
 			this._fileManager.updateUsedFilesList();
 		} catch (e) {
+			if (this._savingPost || requestID !== this._previewRequestID) { return; }
 			if (saveDraft) {
 				this._draftStatus.textContent = '草稿自动保存失败：' + e;
 				this._draftStatus.hidden = false;
