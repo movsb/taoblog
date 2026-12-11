@@ -38,11 +38,11 @@
 		// The keyboard has its own light surface; the theme's media dimming
 		// would turn white keys gray in dark mode.
 		filter: none;
-		pointer-events: none;
 	}
 }
 
 .music-key {
+	cursor: pointer;
 	stroke: #ada79b;
 	stroke-width: .6;
 }

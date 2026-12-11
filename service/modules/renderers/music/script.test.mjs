@@ -6,11 +6,13 @@ import vm from 'node:vm';
 const script = readFileSync(new URL('./script.js', import.meta.url), 'utf8');
 
 function setup() {
-	const timers = [], handlers = {};
+	const timers = [], handlers = {}, sounds = [];
 	const element = () => {
 		const classes = new Set();
 		return {
-			dataset: {}, children: [], attributes: {}, style: { setProperty() {} },
+			dataset: {}, children: [], attributes: {}, listeners: {}, style: { setProperty() {} },
+			addEventListener(name, handler) { this.listeners[name] = handler; },
+			closest(selector) { return selector === '.music-key' && this.attributes.class?.split(' ').includes('music-key') ? this : null; },
 			classList: { add: x => classes.add(x), remove: x => classes.delete(x), contains: x => classes.has(x), toggle(x, value) { if (value) classes.add(x); else classes.delete(x); } },
 			setAttribute(name, value) { this.attributes[name] = String(value); if (name === 'data-pitch') this.dataset.pitch = String(value); },
 			appendChild(child) { this.children.push(child); },
@@ -37,7 +39,7 @@ function setup() {
 		destination = {};
 		resume() { return Promise.resolve(); }
 		decodeAudioData() { return Promise.resolve({}); }
-		createBufferSource() { return { playbackRate: {}, connect() { return this; }, disconnect() {}, start() {}, stop() {} }; }
+		createBufferSource() { return { playbackRate: {}, connect() { return this; }, disconnect() {}, start() { sounds.push(this.playbackRate.value); }, stop() {} }; }
 		createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() { return this; }, disconnect() {} }; }
 	}
 	vm.runInNewContext(script, {
@@ -55,7 +57,7 @@ function setup() {
 		timer.ran = true;
 		timer.callback();
 	};
-	return { keys, pressed, handlers, hit, runTimer, tick(time) { context.currentTime = time; runTimer(50); } };
+	return { keys, pressed, handlers, hit, runTimer, sounds, pressKey(pitch) { keyboard.listeners.pointerdown({ button: 0, target: keys.find(key => Number(key.dataset.pitch) === pitch) }); }, tick(time) { context.currentTime = time; runTimer(50); } };
 }
 
 async function settle() { for (let i = 0; i < 30; i++) await Promise.resolve(); }
@@ -96,5 +98,16 @@ test('single-note audition lights only its note and releases it at the end', asy
 	player.tick(.06);
 	assert.deepEqual(player.pressed(), [60]);
 	player.tick(.4);
+	assert.deepEqual(player.pressed(), []);
+});
+
+test('pressing a black piano key sounds its pitch without waiting for release', async () => {
+	const player = setup();
+	player.pressKey(61);
+	await settle();
+	assert.deepEqual(player.sounds, [2 ** (1 / 12)], 'C sharp uses the matching sample playback rate without a 250ms click timer');
+	player.tick(.06);
+	assert.deepEqual(player.pressed(), [61]);
+	player.tick(.6);
 	assert.deepEqual(player.pressed(), []);
 });

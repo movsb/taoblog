@@ -11,7 +11,7 @@
 		return context.resume();
 	};
 	const players = new Set();
-	const createKeyboard = score => {
+	const createKeyboard = (score, onPress) => {
 		const namespace = 'http://www.w3.org/2000/svg';
 		const keyboard = document.createElement('div');
 		keyboard.className = 'music-keyboard';
@@ -35,6 +35,11 @@
 		}
 		blackKeys.forEach(key => svg.appendChild(key));
 		keyboard.appendChild(svg);
+		keyboard.addEventListener('pointerdown', event => {
+			if (event.button !== 0) return;
+			const key = event.target.closest('.music-key');
+			if (key) onPress(Number(key.dataset.pitch));
+		});
 		score.appendChild(keyboard);
 		let pressed = new Set();
 		return pitches => {
@@ -122,7 +127,7 @@
 				if (currentTime.textContent !== label) currentTime.textContent = label;
 			};
 			setProgress(0);
-			const pressKeys = createKeyboard(score);
+			const pressKeys = createKeyboard(score, pitch => play(undefined, true, undefined, pitch));
 			// Repair cached markup whose nested viewBox was treated as pixel dimensions.
 			// Firefox needs the SVG viewport attributes, not just CSS percentages.
 			score.querySelectorAll('svg > svg.definition-scale').forEach(svg => {
@@ -178,9 +183,9 @@
 				if (active === player) active = null;
 			} };
 			players.add(player);
-			const play = async (position, preview = false, seekTime) => {
+			const play = async (position, preview = false, seekTime, previewPitch) => {
 				cancelPendingClick();
-				if (!events.length) { playButton.title = '乐谱没有可播放的音符'; return; }
+				if (!events.length && previewPitch === undefined) { playButton.title = '乐谱没有可播放的音符'; return; }
 				if (active) active.stop();
 				player.stop();
 				active = player;
@@ -197,7 +202,7 @@
 					// The first occurrence of a source position is used for repeated passages.
 					const from = preview ? 0 : seekTime ?? (position === undefined ? 0 : seeks[position]);
 					if (!Number.isFinite(from)) { player.stop(); return; }
-					const sequence = preview ? previews?.[position] || events.filter(event => event.start === position && event.time === seeks[position]).map(event => ({ ...event, time: 0 })) : events.filter(event => event.time + event.duration > from + 1e-6).map(event => ({ ...event, time: Math.max(from, event.time), duration: event.duration - Math.max(0, from - event.time) }));
+					const sequence = previewPitch !== undefined ? [{ start: -1, time: 0, pitch: previewPitch, duration: .5 }] : preview ? previews?.[position] || events.filter(event => event.start === position && event.time === seeks[position]).map(event => ({ ...event, time: 0 })) : events.filter(event => event.time + event.duration > from + 1e-6).map(event => ({ ...event, time: Math.max(from, event.time), duration: event.duration - Math.max(0, from - event.time) }));
 					await loadSamples(score.dataset.piano, piano, sequence, () => token === generation);
 					if (token !== generation) return;
 					index = 0;
