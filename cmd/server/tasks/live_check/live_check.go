@@ -34,6 +34,7 @@ func LiveCheck(ctx context.Context, svc *service.Service, maintenanceMode mainte
 		maintenance: maintenanceMode,
 		sendNotify:  sendNotify,
 	}
+	time.Sleep(time.Second * 10)
 	for {
 		if !l.checkPost() || !l.checkHome() {
 			time.Sleep(time.Minute)
