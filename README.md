@@ -105,9 +105,21 @@ $ ./make tools protos generate test build
 
 ### 日常开发
 
-直接`go build`就行，或者直接运行：`go run main.go server`。
+使用统一开发入口，启动编辑器构建监听和 Go 开发服务：
 
-临时全新内存环境：`go run main.go server --demo`。
+```bash
+$ ./make dev
+```
+
+临时全新内存环境：`./make dev --demo`。`dev` 后面的参数会传给 `server`。
+
+`./make dev` 运行期间会监听编辑器源码及其导入文件的变化，自动重新构建 `admin/statics/editor.js`。修改后刷新编辑器页面即可，无需重启服务；退出开发服务时会同时停止监听。
+
+Go 源码（包括新增、删除文件）或 `go.mod`、`go.sum` 变化后，会自动重新编译。编译成功后向旧服务发送 `SIGTERM`，等待退出再启动新服务；编译失败时保留原服务，继续等待修改。监听每 500 毫秒检查一次，并对连续保存做短暂合并。编辑器脚本变化只重新打包，不会触发 Go 重启。直接执行 `go run main.go server` 不启用监听，请使用 `./make dev`。
+
+编辑器构建只打包本地脚本，不下载第三方资源。
+
+编译使用 `./make build`，同样会先构建编辑器再编译 Go 程序。直接执行 `go build` 或 `go run` 不会构建编辑器脚本。
 
 ## 目录结构
 

@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -eu
+
 protos() {
 	./setup/scripts/build-protos.sh
 }
@@ -18,7 +20,17 @@ generate() {
 	go generate ./...
 }
 
+dev() (
+	./setup/scripts/build-editor.sh --watch --no-clear-screen <&0 &
+	local editor_watch_pid=$!
+	trap 'kill "$editor_watch_pid" 2>/dev/null || :; wait "$editor_watch_pid" 2>/dev/null || :' EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
+	bun ./setup/scripts/dev-server.mjs "$@"
+)
+
 build() {
+	./setup/scripts/build-editor.sh
 	./setup/scripts/cross-build.sh
 }
 
@@ -39,6 +51,16 @@ tools() {
 		github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger
 }
 
-for cmd in "${@}"; do
-	$cmd
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		dev)
+			shift
+			dev "$@"
+			exit $?
+			;;
+		*)
+			"$1"
+			shift
+			;;
+	esac
 done
