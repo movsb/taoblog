@@ -983,7 +983,12 @@ func (s *Service) PreviewPost(ctx context.Context, in *proto.PreviewPostRequest)
 
 	ctx = assets.With(ctx, &out.Paths, fmt.Sprintf(`/%d/`, in.Id))
 
-	content, err := s.renderMarkdown(ctx, markdownPost, true, int64(in.Id), 0, in.Type, in.Source, models.PostMeta{}, co.For(co.PreviewPost), s.isPostPublic(ctx, int(in.Id)))
+	options := *co.For(co.PreviewPost)
+	options.NoVideoPreview = !in.RenderVideo
+	options.NoIframePreview = !in.RenderIframe
+	options.NoMxlPreview = !in.RenderMxl
+
+	content, err := s.renderMarkdown(ctx, markdownPost, true, int64(in.Id), 0, in.Type, in.Source, models.PostMeta{}, &options, s.isPostPublic(ctx, int(in.Id)))
 	if err != nil {
 		if in.SaveDraft {
 			out.PreviewError = err.Error()

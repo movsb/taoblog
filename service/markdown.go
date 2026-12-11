@@ -140,7 +140,7 @@ func (s *Service) renderMarkdown(
 
 	options = append(options,
 		media_size.New(assets, media_size.WithLocalOnly()),
-		image.New(assets, image.WithRenderer(verovio.New(assets), ".mxl")),
+		image.New(assets, image.WithRenderer(verovio.New(assets), ".mxl"), image.WithPreviewDisabled(co.NoVideoPreview, co.NoMxlPreview)),
 		caption.New(assets),
 		gallery.New(),
 		task_list.New(),

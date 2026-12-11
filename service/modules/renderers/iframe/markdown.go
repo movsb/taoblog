@@ -51,7 +51,6 @@ func (m *_LazyLoadingFrames) TransformHtml(doc *goquery.Document) error {
 		} else {
 			var node *goquery.Selection = utils.Must1(goquery.NewDocumentFromReader(strings.NewReader(replaced))).Selection
 			node = node.Find(`div`)
-			gold_utils.AddStyle(node, fmt.Sprintf(`width: %spx`, s.AttrOr(`width`, `300`)))
 			gold_utils.AddStyle(node, fmt.Sprintf(`height: %spx`, s.AttrOr(`height`, `150`)))
 			s.ReplaceWithNodes(node.Nodes[0])
 		}
@@ -60,7 +59,7 @@ func (m *_LazyLoadingFrames) TransformHtml(doc *goquery.Document) error {
 }
 
 const replaced = `
-<div class="iframe-placeholder" style="border: 1px dashed var(--border-color); text-align: center; vertical-align: middle; display: table-cell; color: var(--border-color);">
+<div class="preview-placeholder iframe-placeholder">
 	预览时将不加载内嵌页面。
 </div>
 `

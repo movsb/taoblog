@@ -6,3 +6,15 @@ div.render-error {
 	padding: 1em;
 	overflow-x: auto;
 }
+
+.preview-placeholder {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	width: 100%;
+	height: 150px;
+	border: 1px dashed var(--border-color);
+	color: var(--border-color);
+	text-align: center;
+}

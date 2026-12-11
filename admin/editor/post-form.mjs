@@ -300,6 +300,19 @@ export class PostFormUI {
 			this._slashMenu = new SlashMenu(this._editorContainer, this.editor, this.elemSource);
 		}
 
+		this._previewRendering = {};
+		for (const input of this._form.querySelectorAll('[data-preview-render]')) {
+			const kind = input.dataset.previewRender;
+			const key = `editor-config-render-${kind}`;
+			input.checked = localStorage.getItem(key) === '1';
+			this._previewRendering[`render_${kind}`] = input.checked;
+			input.addEventListener('change', () => {
+				localStorage.setItem(key, input.checked ? '1' : '0');
+				this._previewRendering[`render_${kind}`] = input.checked;
+				this.updatePreview(this.source);
+			});
+		}
+
 		const showPreview = localStorage.getItem('editor-config-show-preview') != '0';
 		this.checkBoxTogglePreview.checked = showPreview;
 		this.showPreview(showPreview);
@@ -557,7 +570,7 @@ export class PostFormUI {
 		try {
 			const rsp = await PostManagementAPI.previewPost(
 				id, post.source_type, content,
-				saveDraft, post.modified, this._draftTime,
+				saveDraft, post.modified, this._draftTime, this._previewRendering,
 			);
 			if (this._savingPost || requestID !== this._previewRequestID) { return; }
 			if (saveDraft) {

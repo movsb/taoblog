@@ -152,7 +152,7 @@ class PostManagementAPI
 	 * @param {number} [draftTime]
 	 * @returns {Promise<PreviewResponse>}
 	 */
-	static async previewPost(id, type, source, saveDraft = false, modifiedAt, draftTime) {
+	static async previewPost(id, type, source, saveDraft = false, modifiedAt, draftTime, rendering = {}) {
 		let path = `/v3/posts:preview`;
 		let rsp = await fetch(path, {
 			method: 'POST',
@@ -166,6 +166,7 @@ class PostManagementAPI
 				save_draft: saveDraft,
 				modified_at: modifiedAt,
 				draft_time: draftTime,
+				...rendering,
 			})
 		});
 		return await decodeResponse(rsp);

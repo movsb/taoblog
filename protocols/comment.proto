@@ -33,6 +33,8 @@ message PostContentOptions {
 
 	// 禁止显示 iframe 预览？
 	bool no_iframe_preview = 7;
+	bool no_video_preview = 8;
+	bool no_mxl_preview = 9;
 }
 
 message Comment {

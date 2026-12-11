@@ -43,9 +43,11 @@ func init() {
 }
 
 type Image struct {
-	web          gold_utils.WebFileSystem
-	doNotAddTime bool
-	renderers    map[string]ResourceRenderer
+	noVideoPreview bool
+	noMxlPreview   bool
+	web            gold_utils.WebFileSystem
+	doNotAddTime   bool
+	renderers      map[string]ResourceRenderer
 }
 
 // ResourceRenderer replaces an image reference with an interactive resource.
@@ -60,6 +62,14 @@ func WithRenderer(renderer ResourceRenderer, extensions ...string) Option {
 		for _, extension := range extensions {
 			image.renderers[strings.ToLower(extension)] = renderer
 		}
+	}
+}
+
+// WithPreviewDisabled skips expensive or embedded resources in editor previews.
+func WithPreviewDisabled(video, mxl bool) Option {
+	return func(image *Image) {
+		image.noVideoPreview = video
+		image.noMxlPreview = mxl
 	}
 }
 
@@ -85,6 +95,9 @@ func (e *Image) RegisterFuncs(r renderer.NodeRendererFuncRegisterer) {
 }
 
 func (e *Image) TransformHtml(doc *goquery.Document) error {
+	if e.noVideoPreview {
+		doc.Find(`video`).ReplaceWithHtml(`<span class="preview-placeholder video-placeholder">预览时将不加载视频。</span>`)
+	}
 	makeImageScrollable(doc)
 	fixImageTable(doc)
 	return nil
@@ -104,6 +117,11 @@ func (e *Image) renderImage(w util.BufWriter, source []byte, node ast.Node, ente
 		w.WriteString(`<img>`)
 		log.Println(`图片地址解析失败：`, string(n.Destination))
 		return ast.WalkContinue, nil
+	}
+
+	if e.noMxlPreview && strings.EqualFold(path.Ext(url.Path), ".mxl") {
+		w.WriteString(`<span class="preview-placeholder mxl-placeholder">预览时将不渲染乐谱。</span>`)
+		return ast.WalkSkipChildren, nil
 	}
 
 	if resource := e.renderers[strings.ToLower(path.Ext(url.Path))]; resource != nil {

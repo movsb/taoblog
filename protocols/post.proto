@@ -316,6 +316,10 @@ message PreviewPostRequest {
 	bool save_draft = 6;
 	// 本次编辑时间，Unix 毫秒。
 	int64 draft_time = 7;
+	// 编辑器预览中的可选资源渲染，默认关闭。
+	bool render_video = 8;
+	bool render_iframe = 9;
+	bool render_mxl = 10;
 }
 
 message PreviewPostResponse {

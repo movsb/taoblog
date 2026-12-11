@@ -1,6 +1,7 @@
 package image_test
 
 import (
+	"io"
 	"net/url"
 	"strings"
 	"testing"
@@ -75,6 +76,34 @@ func TestRenderByType(t *testing.T) {
 		if strings.TrimSpace(output) != tc.HTML {
 			t.Errorf("结果不一样：\n%s\n%s\n\n", output, tc.HTML)
 			continue
+		}
+	}
+}
+
+type unexpectedResourceRenderer struct {
+	t *testing.T
+}
+
+func (r unexpectedResourceRenderer) RenderImage(io.Writer, *url.URL) error {
+	r.t.Fatal("disabled MXL preview must not invoke the score renderer")
+	return nil
+}
+
+func TestDisabledPreviewResources(t *testing.T) {
+	web := gold_utils.NewWebFileSystem(fstest.MapFS{}, &url.URL{Path: `/`})
+	m := renderers.NewMarkdown(image.New(web, image.WithRenderer(unexpectedResourceRenderer{t}, ".mxl"), image.WithPreviewDisabled(true, true)))
+	markup, err := m.Render("![](missing.mxl?v=1)\n\n![](movie.mp4)\n\n<video src=\"raw.mp4\" controls></video>\n\n![](photo.jpg)\n\n![](sound.mp3)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, unwanted := range []string{"<video", "missing.mxl", "movie.mp4", "raw.mp4"} {
+		if strings.Contains(markup, unwanted) {
+			t.Fatalf("disabled preview contains %q: %s", unwanted, markup)
+		}
+	}
+	for _, wanted := range []string{"mxl-placeholder", "video-placeholder", "photo.jpg", "<audio"} {
+		if !strings.Contains(markup, wanted) {
+			t.Fatalf("preview missing %q: %s", wanted, markup)
 		}
 	}
 }

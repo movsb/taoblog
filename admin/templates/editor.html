@@ -72,6 +72,10 @@ TaoBlog.postDraft = {{ $.Draft }};
 	</div>
 	<div id="editor-settings" popover aria-label="编辑器设置">
 		<p>编辑器设置</p>
+		<label><input type="checkbox" data-preview-render="video" autocomplete="off">渲染视频</label>
+		<label><input type="checkbox" data-preview-render="iframe" autocomplete="off">渲染外部页面</label>
+		<label><input type="checkbox" data-preview-render="mxl" autocomplete="off">渲染乐谱</label>
+		<hr>
 		<label><input type="checkbox" id="toggle-wrap" checked autocomplete="off">自动折行</label>
 		<label><input type="checkbox" name="auto-indent" autocomplete="off">段落缩进</label>
 	</div>
