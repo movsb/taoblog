@@ -103,20 +103,13 @@ func FirstWeeks(start, end time.Time, n int) [][2]time.Time {
 //   - 2014-10-31 +1 个月，期待：2014-11-30，但实际会是 2014-12-01 号。
 //   - 2014-12-31 +2 个月，期待：2015-02-28，但实际会是 2015-03-03 号。
 //
-// 实际结果均与目前的设计有违，手动往前调整到上个月最后一天。
-//
-// 注意，12月到1月会 round
+// 如果目标月份没有对应日期，则使用目标月份的最后一天。
 func AddMonths(t time.Time, n int) time.Time {
-	d2 := t.AddDate(0, n, 0)
-
-	expect := int(t.Month()) + n
-	if expect > 12 {
-		expect -= 12
-	}
-	for expect != int(d2.Month()) {
-		d2 = d2.AddDate(0, 0, -1)
-	}
-	return d2
+	year, month, day := t.Date()
+	lastDay := time.Date(year+n/12, month+time.Month(n%12)+1, 0, 0, 0, 0, 0, time.UTC)
+	year, month, daysInMonth := lastDay.Date()
+	hour, minute, second := t.Clock()
+	return time.Date(year, month, min(day, daysInMonth), hour, minute, second, t.Nanosecond(), t.Location())
 }
 
 func AddYears(t time.Time, n int) time.Time {
