@@ -32,7 +32,7 @@ require (
 	github.com/grpc-ecosystem/go-grpc-middleware v1.2.2
 	github.com/grpc-ecosystem/grpc-gateway v1.16.0
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.33.0
-	github.com/lbe/go-exiftool-wasm v0.6.0
+	github.com/lbe/go-exiftool-wasm v0.9.0
 	github.com/litao91/goldmark-mathjax v0.0.0-20210217064022-a43cf739a50f
 	github.com/movsb/go-image-avif-size v0.0.0-20251204153653-47851b126de5
 	github.com/movsb/goldmark-wiki-table v0.0.0-20231120060153-11f5865ff575
@@ -116,13 +116,13 @@ require (
 	github.com/inconshreveable/mousetrap v1.0.0 // indirect
 	github.com/jbenet/go-context v0.0.0-20150711004518-d14ea06fba99 // indirect
 	github.com/kevinburke/ssh_config v1.6.0 // indirect
-	github.com/lbe/cfsread v0.1.0 // indirect
-	github.com/lbe/wasm2go-wasi-host v0.0.0-20260607151207-5e095ad9072e // indirect
+	github.com/klauspost/compress v1.20.5 // indirect
+	github.com/lbe/cfsread v0.2.0 // indirect
+	github.com/lbe/wasm2go-wasi-host v0.2.1 // indirect
 	github.com/mschoch/smat v0.2.0 // indirect
 	github.com/ncruces/go-sqlite3-wasm/v3 v3.2.35303 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 	github.com/philhofer/fwd v1.2.0 // indirect
-	github.com/pierrec/lz4/v4 v4.1.33 // indirect
 	github.com/pjbgf/sha1cd v0.8.0 // indirect
 	github.com/skeema/knownhosts v1.3.3 // indirect
 	github.com/spf13/pflag v1.0.5 // indirect
