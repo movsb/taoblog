@@ -2,7 +2,6 @@ package roots
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,10 +17,7 @@ import (
 	"time"
 
 	"github.com/movsb/taoblog/modules/utils"
-	"github.com/movsb/taoblog/protocols/go/proto"
 	"github.com/movsb/taorm"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // TODO 改成 utils.StringFile
@@ -83,14 +79,14 @@ func New(p utils.PluginStorage, mux utils.HTTPMux) *Root {
 		mux:            mux,
 		registeredDirs: map[string]struct{}{},
 	}
-	go r.load()
+	r.load()
 	return r
 }
 
 func (r *Root) load() {
 	r.store.Range(func(key string) {
-		if key[0] == '/' {
-			r.registerDir(key)
+		if strings.HasPrefix(key, `/`) {
+			utils.Must(r.registerDir(key))
 		}
 	})
 }
@@ -124,50 +120,37 @@ func (r *Root) Open(name string) (fs.File, error) {
 	return &file, nil
 }
 
-func (r *Root) GetConfig(ctx context.Context, req *proto.GetConfigRequest) (*proto.GetConfigResponse, error) {
-	f, err := r.Open(req.Path[1:])
-	if err != nil {
-		if os.IsNotExist(err) {
-			err = status.Error(codes.NotFound, err.Error())
-		}
-		return nil, err
+// Write creates or replaces a root file using a relative filesystem path.
+func (r *Root) Write(name string, data []byte) error {
+	if len(data) > 1<<20 {
+		return fmt.Errorf(`文件太大。`)
 	}
-	defer f.Close()
-	return &proto.GetConfigResponse{
-		Yaml: string(utils.Must1(io.ReadAll(f))),
-	}, nil
-}
-
-func (r *Root) SetConfig(ctx context.Context, req *proto.SetConfigRequest) (*proto.SetConfigResponse, error) {
-	if len(req.Yaml) > 1<<20 {
-		return nil, status.Error(codes.InvalidArgument, `文件太大。`)
-	}
-	if strings.HasSuffix(req.Path, `/`) {
-		return nil, status.Errorf(codes.InvalidArgument, `文件名错误：%s`, req.Path)
+	if !fs.ValidPath(name) || name == `.` {
+		return fmt.Errorf(`文件名错误：%s`, name)
 	}
 
 	file := File{
-		Path: req.Path,
+		Path: `/` + name,
 		Time: time.Now().Unix(),
-		Type: ``,
-		Data: []byte(req.Yaml),
+		Data: data,
 	}
 	b, err := json.Marshal(file)
 	if err != nil {
-		return nil, err
+		return err
 	}
-
-	if err := r.store.SetString(file.Path, string(b)); err != nil {
-		return nil, err
+	if err := r.registerDir(file.Path); err != nil {
+		return err
 	}
-
-	r.registerDir(file.Path)
-
-	return &proto.SetConfigResponse{}, nil
+	return r.store.SetString(file.Path, string(b))
 }
 
 // NOTE: 只注册了第一层目录，可能不精确。
-func (r *Root) registerDir(path string) {
+func (r *Root) registerDir(path string) (err error) {
+	defer func() {
+		if v := recover(); v != nil {
+			err = fmt.Errorf("文件路径与已有路由冲突：%v", v)
+		}
+	}()
 	// /.well-known/security.txt → /.well-known/
 	comps := strings.Split(path, `/`)
 	var group string
@@ -182,9 +165,39 @@ func (r *Root) registerDir(path string) {
 
 	if _, ok := r.registeredDirs[group]; !ok {
 		escaped := (&url.URL{Path: group}).EscapedPath()
-		// TODO: 可能 panic。
 		r.mux.Handle(escaped, r)
 		r.registeredDirs[group] = struct{}{}
 		log.Println(`注册动态文件：`, group)
 	}
+	return nil
+}
+
+type FileEntry struct {
+	Path string `json:"path"`
+	Size int64  `json:"size"`
+	Time int64  `json:"time"`
+}
+
+// ListFiles returns the root files managed by the administration UI.
+func (r *Root) ListFiles() ([]FileEntry, error) {
+	files := make([]FileEntry, 0)
+	var outErr error
+	r.store.Range(func(key string) {
+		if !strings.HasPrefix(key, `/`) || outErr != nil {
+			return
+		}
+		f, err := r.Open(strings.TrimPrefix(key, `/`))
+		if err != nil {
+			outErr = err
+			return
+		}
+		defer f.Close()
+		info, err := f.Stat()
+		if err != nil {
+			outErr = err
+			return
+		}
+		files = append(files, FileEntry{Path: strings.TrimPrefix(key, `/`), Size: info.Size(), Time: info.ModTime().Unix()})
+	})
+	return files, outErr
 }

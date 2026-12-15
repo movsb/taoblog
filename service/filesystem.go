@@ -410,3 +410,68 @@ func (s *Service) getFasterFileURL(r *http.Request, pfs fs.FS, p *models.Post, f
 
 	return val
 }
+
+// HandleRootFiles is used by the authenticated administration UI.
+func (s *Service) HandleRootFiles(w http.ResponseWriter, r *http.Request) {
+	ac := user.Context(r.Context())
+	if !ac.User.IsAdmin() && !ac.User.IsSystem() {
+		http.Error(w, noPerm, http.StatusForbidden)
+		return
+	}
+	w.Header().Set(`Cache-Control`, `no-store`)
+	if s.userRoots == nil {
+		http.Error(w, `未配置文件存储`, http.StatusServiceUnavailable)
+		return
+	}
+	name := strings.TrimPrefix(r.URL.Query().Get(`path`), `/`)
+	if r.Method == http.MethodGet && name == `` {
+		files, err := s.userRoots.ListFiles()
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		w.Header().Set(`Content-Type`, `application/json`)
+		json.NewEncoder(w).Encode(files)
+		return
+	}
+	if !fs.ValidPath(name) || name == `.` || strings.ContainsAny(name, `{}\\`) {
+		http.Error(w, `无效文件路径`, 400)
+		return
+	}
+	var err error
+	switch r.Method {
+	case http.MethodGet:
+		http.ServeFileFS(w, r, s.userRoots, name)
+		return
+	case http.MethodPut:
+		// A same-origin header is required for mutations, including binary uploads.
+		if r.Header.Get(`X-Requested-With`) != `TaoBlog` {
+			http.Error(w, noPerm, 403)
+			return
+		}
+		data, readErr := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+		if readErr != nil {
+			http.Error(w, `文件太大或读取失败（最大 1 MiB）`, 413)
+			return
+		}
+		err = s.userRoots.Write(name, data)
+	case http.MethodDelete:
+		if r.Header.Get(`X-Requested-With`) != `TaoBlog` {
+			http.Error(w, noPerm, 403)
+			return
+		}
+		key := `roots:/` + name
+		err = s.tdb.From(models.Option{}).Where(`name=?`, key).Delete()
+		if err == nil {
+			s.cache.Delete(optionCacheKey(key))
+		}
+	default:
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

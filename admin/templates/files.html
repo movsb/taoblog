@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文件管理</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="files.css">
+<script src="files.js" defer></script>
+</head>
+<body class="admin files">
+<main id="wrapper">
+<h1>文件管理</h1>
+<p><a href="profile">返回管理页面</a></p>
+<p>文件通过网站根路径公开访问，每个文件最大 1 MiB。</p>
+<div class="file-toolbar">
+	<button type="button" id="new-text">新建文本文件</button>
+	<button type="button" id="new-upload">上传文件</button>
+</div>
+<p id="message" role="status"></p>
+<ul id="files" class="file-list" aria-label="根目录文件"></ul>
+<p id="empty" hidden>还没有文件。可以新建 robots.txt 等文本文件，或上传已有文件。</p>
+</main>
+<dialog id="text-dialog" aria-labelledby="text-title">
+<form id="text-form">
+	<h2 id="text-title">新建文本文件</h2>
+	<p><label>公开路径 <input name="path" placeholder="/robots.txt" required autocomplete="off" spellcheck="false"></label></p>
+	<p><label>文本内容<textarea name="content" rows="16" spellcheck="false"></textarea></label></p>
+	<p class="file-status" role="status"></p>
+	<div class="file-actions">
+		<button type="button" class="cancel">取消</button>
+		<button type="submit">创建文件</button>
+	</div>
+</form>
+</dialog>
+<dialog id="upload-dialog" aria-labelledby="upload-title">
+<form id="upload-form">
+	<h2 id="upload-title">上传文件</h2>
+	<p><label>选择文件 <input name="file" type="file" required></label></p>
+	<p><label>公开路径 <input name="path" placeholder="/images/logo.png" required autocomplete="off" spellcheck="false"></label></p>
+	<p>自动填入文件名，也可以指定目录。同一路径已有文件时，会先确认是否替换。</p>
+	<p class="file-status" role="status"></p>
+	<div class="file-actions">
+		<button type="button" class="cancel">取消</button>
+		<button type="submit">上传</button>
+	</div>
+</form>
+</dialog>
+</body>
+</html>

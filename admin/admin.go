@@ -140,6 +140,23 @@ func (a *Admin) Handler() http.Handler {
 	m.HandleFunc(`GET /logout`, a.getLogout)
 	m.HandleFunc(`POST /logout`, a.postLogout)
 
+	m.Handle(`GET /files`, a.requireLogin(func(w http.ResponseWriter, r *http.Request) {
+		if !user.Context(r.Context()).User.IsAdmin() {
+			http.Error(w, `此操作无权限。`, http.StatusForbidden)
+			return
+		}
+		a.executeTemplate(w, `files.html`, nil)
+	}))
+	m.Handle(`/files/data`, a.requireLogin(func(w http.ResponseWriter, r *http.Request) {
+		if handler, ok := a.svc.(interface {
+			HandleRootFiles(http.ResponseWriter, *http.Request)
+		}); ok {
+			handler.HandleRootFiles(w, r)
+		} else {
+			http.Error(w, `文件管理不可用`, http.StatusServiceUnavailable)
+		}
+	}))
+
 	m.Handle(`GET /config`, a.requireLogin(a.getConfig))
 	m.Handle(`POST /config/test-mail`, a.requireLogin(a.postTestMail))
 	m.Handle(`POST /config/test-r2`, a.requireLogin(a.postTestR2))

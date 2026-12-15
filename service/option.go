@@ -113,10 +113,6 @@ func (s *Service) GetConfig(ctx context.Context, req *proto.GetConfigRequest) (*
 		return s.runtime.GetConfig(ctx, req)
 	}
 
-	if strings.HasPrefix(req.Path, `/`) {
-		return s.userRoots.GetConfig(ctx, req)
-	}
-
 	u := config.NewUpdater(s.cfg)
 	p := u.Find(req.Path)
 
@@ -135,10 +131,6 @@ func (s *Service) SetConfig(ctx context.Context, req *proto.SetConfigRequest) (*
 
 	if strings.HasPrefix(req.Path, runtime_config.Prefix) {
 		return s.runtime.SetConfig(ctx, req)
-	}
-
-	if strings.HasPrefix(req.Path, `/`) {
-		return s.userRoots.SetConfig(ctx, req)
 	}
 
 	u := config.NewUpdater(s.cfg)

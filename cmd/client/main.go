@@ -22,8 +22,6 @@ import (
 	"github.com/movsb/taoblog/protocols/clients"
 	"github.com/movsb/taoblog/protocols/go/proto"
 	"github.com/spf13/cobra"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 // 如果当前在开发目录下，则默认为 blog.local，否则为 blog。
@@ -238,7 +236,7 @@ func AddCommands(rootCmd *cobra.Command) {
 	rootCmd.AddCommand(configCmd)
 	configGetCmd := &cobra.Command{
 		Use:   `get`,
-		Short: `get [/][path.to.config]`,
+		Short: `get [path.to.config]`,
 		Args:  cobra.MaximumNArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			path := ""
@@ -255,7 +253,7 @@ func AddCommands(rootCmd *cobra.Command) {
 	configCmd.AddCommand(configGetCmd)
 	configSetCmd := &cobra.Command{
 		Use:   `set`,
-		Short: `set [/]<path.to.config> [value/stdin]`,
+		Short: `set <path.to.config> [value/stdin]`,
 		Args:  cobra.MinimumNArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			var (
@@ -275,7 +273,7 @@ func AddCommands(rootCmd *cobra.Command) {
 	configCmd.AddCommand(configSetCmd)
 	configEditCmd := &cobra.Command{
 		Use:   `edit`,
-		Short: `edit [/][path.to.config]`,
+		Short: `edit [path.to.config]`,
 		Args:  cobra.MaximumNArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			path := ""
@@ -284,16 +282,9 @@ func AddCommands(rootCmd *cobra.Command) {
 			}
 			value, err := client.GetConfig(path)
 			if err != nil {
-				if status.Code(err) == codes.NotFound && strings.HasPrefix(path, `/`) {
-					value = ""
-				} else {
-					log.Fatalln(err)
-				}
+				log.Fatalln(err)
 			}
 			ext := `.yaml`
-			if strings.HasPrefix(path, `/`) {
-				ext = filepath.Ext(path)
-			}
 			for {
 				editedValue, edited := edit(value, ext)
 				if !edited {
