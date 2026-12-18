@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<title>文章编辑</title>
+<title>{{if .Notebook}}笔记本{{else}}文章编辑{{end}}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" type="text/css" href="/style.css">
 <link rel="stylesheet" type="text/css" href="tinymde.css">
@@ -10,6 +10,7 @@
 <script src="tinymde.js"></script>
 <script src="editor.js"></script>
 <script src="sortable.js"></script>
+{{if .Notebook}}<link rel="stylesheet" href="notes.css">{{end}}
 <style>
 div.mobile { display: none;}
 @media (hover: none) {
@@ -17,8 +18,11 @@ div.mobile { display: none;}
 }
 </style>
 </head>
-<body class="admin editor">
+<body class="admin editor{{if .Notebook}} notebook{{end}}">
 <script>
+TaoBlog.notebook = {{.Notebook}};
+TaoBlog.notebookPane = {{.NotebookPane}};
+{{if .Notebook}}TaoBlog.notes = {{.Notes}}; TaoBlog.categories = {{.Cats}};{{end}}
 TaoBlog.post_id = +"{{$.Post.Id}}";
 TaoBlog.posts["{{$.Post.Id}}"] = {{ $.Post }};
 TaoBlog.postDraft = {{ $.Draft }};
@@ -34,18 +38,27 @@ TaoBlog.postDraft = {{ $.Draft }};
 	<p><button type="button" name="restore">恢复草稿</button> <button type="button" name="discard">丢弃草稿</button></p>
 </dialog>
 
-<form id="main">
-	<header class="editor-header">
-		<div><a href="profile">← 返回个人资料</a><h1>文章编辑</h1></div>
+{{if and .Notebook (not .NotebookPane)}}
+<aside id="notes-sidebar" aria-label="文章管理">
+	<header><a href="profile" class="notes-back" aria-label="返回管理" title="返回管理"><svg class="notes-ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 7-4.3 4.3a1 1 0 0 0 0 1.4L14 17"/></svg></a><h1>笔记本</h1><button type="button" id="notes-edit-categories" class="notes-icon" aria-label="编辑分类" title="编辑分类" aria-pressed="false"></button><button type="button" id="notes-collapse-all" class="notes-icon" aria-label="全部折叠" title="全部折叠"><svg class="notes-ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 3.3 3.3a1 1 0 0 0 1.4 0L16 4M5 12h14m-11 8 3.3-3.3a1 1 0 0 1 1.4 0L16 20"/></svg></button><button type="button" id="notes-new-category" class="notes-icon" aria-label="新建分类" title="新建分类"><svg class="notes-ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V6a2 2 0 0 1 2-2h3a2 2 0 0 1 1.5.7l1.4 1.6a2 2 0 0 0 1.5.7h5.6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2Z"/><path d="M12 10v6m-3-3h6"/></svg></button></header>
+	<label class="notes-search"><svg class="notes-ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg><input id="notes-search" type="search" aria-label="搜索笔记" placeholder="搜索笔记" autocomplete="off"></label>
+	<p id="notes-status" role="status" aria-live="polite"></p>
+	<nav id="notes-tree" aria-label="分类和笔记"></nav>
+</aside>
+{{if not .Post.Id}}<section id="notes-empty"><h2>开始记录你的想法</h2><p>在左侧创建第一篇笔记，编辑内容会自动保存。</p><a href="notes?new=1" data-note-navigation>新建笔记</a></section>{{end}}
+{{end}}
+<form id="main"{{if and .Notebook (not .Post.Id)}} hidden{{end}}>
+	<header class="editor-header"{{if .NotebookPane}} hidden{{end}}>
+		<div>{{if .Notebook}}<h1 id="notes-title">{{.Post.Title}}</h1><span id="notes-save-status" role="status">已保存</span>{{else}}<a href="profile">← 返回个人资料</a><h1>文章编辑</h1>{{end}}</div>
 		<div class="editor-toolbar" role="group" aria-label="编辑器工具栏">
-			<button type="button" class="icon-button open-file-manager" title="文件管理器" aria-label="文件管理器"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5h6l2 2h10v12H3Z"/><path d="M3 7h18"/></svg></button>
+			<button type="button" class="icon-button open-file-manager" title="文件管理器" aria-label="文件管理器"><svg class="notes-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5h6l2 2h10v12H3Z"/><path d="M3 7h18"/></svg></button>
 			<label class="icon-button preview-toggle" title="显示预览">
 				<input type="checkbox" id="toggle-preview" checked autocomplete="off" aria-label="显示预览">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+				<svg class="notes-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
 			</label>
-			<button type="button" class="icon-button show-diff" title="显示变更" aria-label="显示变更"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5Z"/><path d="M9 10h6M12 7v6M9 17h6"/></svg></button>
-			<button type="button" class="icon-button" popovertarget="editor-settings" title="编辑器设置" aria-label="编辑器设置"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--color-bg)"/><circle cx="16" cy="12" r="2" fill="var(--color-bg)"/><circle cx="10" cy="18" r="2" fill="var(--color-bg)"/></svg></button>
-			<button type="button" id="open-save-dialog">保存…</button>
+			<button type="button" class="icon-button show-diff" title="显示变更" aria-label="显示变更"><svg class="notes-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5Z"/><path d="M9 10h6M12 7v6M9 17h6"/></svg></button>
+			<button type="button" class="icon-button" popovertarget="editor-settings" title="编辑器设置" aria-label="编辑器设置"><svg class="notes-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--color-bg)"/><circle cx="16" cy="12" r="2" fill="var(--color-bg)"/><circle cx="10" cy="18" r="2" fill="var(--color-bg)"/></svg></button>
+			{{if not .Notebook}}<button type="button" id="open-save-dialog">保存…</button>{{end}}
 		</div>
 	</header>
 	<p id="post-draft-status" role="status" hidden></p>

@@ -31,6 +31,7 @@ import (
 	"github.com/movsb/taoblog/service/micros/auth/client_login"
 	"github.com/movsb/taoblog/service/micros/auth/cookies"
 	"github.com/movsb/taoblog/service/micros/auth/user"
+	"github.com/movsb/taoblog/service/models"
 	"github.com/movsb/taoblog/service/modules/dynamic"
 	"github.com/movsb/taoblog/theme/modules/handle304"
 	"github.com/pquerna/otp"
@@ -162,6 +163,7 @@ func (a *Admin) Handler() http.Handler {
 	m.Handle(`POST /config/test-r2`, a.requireLogin(a.postTestR2))
 	m.Handle(`GET /profile`, a.requireLogin(a.getProfile))
 	m.Handle(`GET /editor`, a.requireLogin(a.getEditor))
+	m.Handle(`GET /notes`, a.requireLogin(a.getNotes))
 	m.Handle(`GET /reorder`, a.requireLogin(a.getReorder))
 	m.Handle(`GET /otp`, a.requireLogin(a.getOTP))
 	m.Handle(`POST /otp`, a.requireLogin(a.postOTP))
@@ -505,6 +507,10 @@ func (a *Admin) getCategory(w http.ResponseWriter, r *http.Request) {
 }
 
 type EditorData struct {
+	Notebook     bool
+	NotebookPane bool
+	Notes        []*proto.Post
+
 	User  *user.User
 	Post  *proto.Post
 	Cats  []*proto.Category
@@ -519,7 +525,33 @@ func (d *EditorData) DraftSavedAtRelative() string {
 //go:generate bash -c "curl -L 'https://unpkg.com/javascript-table-editor@1.0.12/dist/table.iife.min.js' > statics/table.iife.min.js"
 
 func (a *Admin) getEditor(w http.ResponseWriter, r *http.Request) {
+	a.getEditorPage(w, r, false)
+}
+
+func (a *Admin) getNotes(w http.ResponseWriter, r *http.Request) {
+	a.getEditorPage(w, r, true)
+}
+
+func (a *Admin) getEditorPage(w http.ResponseWriter, r *http.Request, notebook bool) {
 	ac := user.Context(r.Context())
+	pane := notebook && r.URL.Query().Get(`pane`) == `1`
+	page := `editor`
+	var notes []*proto.Post
+	if notebook {
+		page = `notes`
+	}
+	if notebook && !pane {
+		rsp, err := a.svc.ListPosts(r.Context(), &proto.ListPostsRequest{
+			Ownership: proto.Ownership_OwnershipMineAll,
+			Kinds:     []string{`post`},
+			OrderBy:   `modified DESC, id DESC`,
+		})
+		if err != nil {
+			utils.HTTPError(w, http.StatusInternalServerError)
+			return
+		}
+		notes = rsp.Posts
+	}
 
 	if isNew := r.URL.Query().Get(`new`) == `1`; isNew {
 		ty := `markdown`
@@ -527,17 +559,41 @@ func (a *Admin) getEditor(w http.ResponseWriter, r *http.Request) {
 			ty = st
 		}
 
-		post := utils.Must1(a.svc.CreateUntitledPost(r.Context(), &proto.CreateUntitledPostRequest{
-			Type: ty,
-		}))
+		var post *proto.Post
+		if notebook {
+			category, err := strconv.ParseInt(r.URL.Query().Get(`category`), 10, 32)
+			if r.URL.Query().Get(`category`) == `` {
+				category, err = 0, nil
+			}
+			if err != nil || category < 0 {
+				utils.HTTPError(w, http.StatusBadRequest)
+				return
+			}
+			post, err = a.svc.CreatePost(r.Context(), &proto.Post{
+				Type: `post`, SourceType: `markdown`, Source: models.UntitledSourceMarkdown, Category: int32(category),
+			})
+			if err != nil {
+				utils.HTTPError(w, http.StatusBadRequest)
+				return
+			}
+		} else {
+			post = utils.Must1(a.svc.CreateUntitledPost(r.Context(), &proto.CreateUntitledPostRequest{Type: ty})).Post
+		}
 		args := urlpkg.Values{}
-		args.Set(`id`, fmt.Sprint(post.Post.Id))
-		url := a.prefixed(`editor`) + `?` + args.Encode()
+		if pane {
+			args.Set(`pane`, `1`)
+		}
+		args.Set(`id`, fmt.Sprint(post.Id))
+		url := a.prefixed(page) + `?` + args.Encode()
 		http.Redirect(w, r, url, http.StatusFound)
 		return
 	}
 	if pid, _ := strconv.Atoi(r.URL.Query().Get(`id`)); pid > 0 {
-		draft, draftErr := a.svc.GetPostDraft(r.Context(), &proto.GetPostDraftRequest{PostId: int32(pid)})
+		draft := &proto.PostDraft{}
+		var draftErr error
+		if !notebook {
+			draft, draftErr = a.svc.GetPostDraft(r.Context(), &proto.GetPostDraftRequest{PostId: int32(pid)})
+		}
 		rsp, err := a.svc.GetPost(r.Context(), &proto.GetPostRequest{
 			Id: int32(pid),
 			GetPostOptions: &proto.GetPostOptions{
@@ -549,7 +605,7 @@ func (a *Admin) getEditor(w http.ResponseWriter, r *http.Request) {
 			utils.HTTPError(w, 404)
 			return
 		}
-		if rsp.UserId != int32(ac.User.ID) {
+		if rsp.UserId != int32(ac.User.ID) || (notebook && rsp.Type != `post`) {
 			utils.HTTPError(w, 403)
 			return
 		}
@@ -563,14 +619,32 @@ func (a *Admin) getEditor(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d := EditorData{
-			Draft: draft,
-			User:  ac.User,
-			Post:  rsp,
-			Cats:  catsRsp.Categories,
+			Notebook:     notebook,
+			NotebookPane: pane,
+			Notes:        notes,
+			Draft:        draft,
+			User:         ac.User,
+			Post:         rsp,
+			Cats:         catsRsp.Categories,
 		}
 		a.executeTemplate(w, `editor.html`, &d)
 		return
 	}
 
+	if notebook && r.URL.Query().Get(`id`) == `` {
+		if len(notes) > 0 {
+			http.Redirect(w, r, a.prefixed(`notes`)+`?id=`+strconv.FormatInt(notes[0].Id, 10), http.StatusFound)
+			return
+		}
+		cats, err := a.svc.ListCategories(r.Context(), &proto.ListCategoriesRequest{})
+		if err != nil {
+			utils.HTTPError(w, http.StatusInternalServerError)
+			return
+		}
+		a.executeTemplate(w, `editor.html`, &EditorData{
+			Notebook: true, User: ac.User, Post: &proto.Post{}, Draft: &proto.PostDraft{}, Cats: cats.Categories,
+		})
+		return
+	}
 	utils.HTTPError(w, http.StatusBadRequest)
 }

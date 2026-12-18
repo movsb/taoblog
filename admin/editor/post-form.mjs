@@ -313,9 +313,10 @@ export class PostFormUI {
 			});
 		}
 
-		const showPreview = localStorage.getItem('editor-config-show-preview') != '0';
+		const showPreview = TaoBlog.notebook || localStorage.getItem('editor-config-show-preview') != '0';
 		this.checkBoxTogglePreview.checked = showPreview;
 		this.showPreview(showPreview);
+		if (TaoBlog.notebook) { this.setNotebookViews(false, true); }
 
 		const setWrap = localStorage.getItem('editor-config-wrap') != '0';
 		this.checkBoxWrap.checked = setWrap;
@@ -353,7 +354,49 @@ export class PostFormUI {
 		});
 	}
 
+	async flushNotebook() {
+		if (this._isComposing) { return false; }
+		// 每次保存都使用上一次响应中的 modified，避免自己的请求相互冲突。
+		this._notebookRequests = (this._notebookRequests || Promise.resolve()).then(async () => {
+			if (this._isComposing || !this._contentChanged) { return; }
+			const post = TaoBlog.posts[TaoBlog.post_id];
+			const source = this.source;
+			const version = this._sourceVersion;
+			try {
+				const response = await fetch(`/v3/posts/${post.id}`, {
+					method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						post: { id: post.id, modified: post.modified, source, source_type: post.source_type, modified_timezone: TimeWithZone.getTimezone() },
+						update_mask: 'source,sourceType,modifiedTimezone',
+					}),
+				});
+				if (!response.ok) {
+					let message = await response.text();
+					try { message = JSON.parse(message).message || message; } catch {}
+					throw new Error(message || `请求失败（${response.status}）`);
+				}
+				const updated = await response.json();
+				Object.assign(post, updated);
+				if (version === this._sourceVersion && source === this.source) { this._setContentChanged(false); }
+				this._draftStatus.hidden = true;
+				document.querySelector('#notes-title').textContent = post.title || '未命名笔记';
+				if (TaoBlog.notebookPane) { window.parent.postMessage({ type: 'notebook-saved', post: { ...post } }, window.location.origin); }
+			} catch (error) {
+				document.querySelector('#notes-save-status').textContent = '保存失败，请重试';
+				if (TaoBlog.notebookPane) { window.parent.postMessage({ type: 'notebook-save-error', id: TaoBlog.post_id }, window.location.origin); }
+				this._draftStatus.textContent = '自动保存失败：' + (error.message || String(error));
+				this._draftStatus.hidden = false;
+			}
+		});
+		await this._notebookRequests;
+		return !this._isComposing && !this._contentChanged;
+	}
+
 	_handleSourceChanged = (content) => {
+		if (TaoBlog.notebook) {
+			this.flushNotebook().then(() => this.updatePreview(this.source));
+			return;
+		}
 		this._draftRequests = this._draftRequests.then(() => {
 			if (this._savingPost || this._draftDialog.open || content !== this.source) { return; }
 			return this.updatePreview(content, true);
@@ -422,15 +465,20 @@ export class PostFormUI {
 			this._draftTime = Date.now();
 		}
 		this._contentChanged = b;
+		if (TaoBlog.notebook) {
+			document.querySelector('#notes-save-status').textContent = b ? '正在保存…' : '已保存';
+			if (TaoBlog.notebookPane) { window.parent.postMessage({ type: 'notebook-dirty', id: TaoBlog.post_id, dirty: b }, window.location.origin); }
+		}
 	}
 
 	_bindSubmit() {
 		const submit = this._form.querySelector('input[type=submit]');
-		this._form.querySelector('#open-save-dialog').addEventListener('click', () => this.triggerSubmit());
+		this._form.querySelector('#open-save-dialog')?.addEventListener('click', () => this.triggerSubmit());
 		this._form.querySelector('#cancel-save').addEventListener('click', () => this._saveDialog.close());
 		this._form.addEventListener('submit', async e => {
 			e.preventDefault();
 			e.stopPropagation();
+			if (TaoBlog.notebook) { await this.flushNotebook(); return; }
 			if (submit.disabled || this._draftDialog.open) { return; }
 			if (!this._saveDialog.open || e.submitter !== submit) {
 				await this.triggerSubmit();
@@ -862,9 +910,19 @@ export class PostFormUI {
 		}
 	}
 
+	setNotebookViews(editor, preview) {
+		if (!editor && !preview) { return false; }
+		this._notebookViews = { editor, preview };
+		this._editorContainer.parentElement?.classList.toggle('notes-split-view', editor && preview);
+		this._editorContainer.style.display = editor ? '' : 'none';
+		this.checkBoxTogglePreview.checked = preview;
+		this.showPreview(preview);
+		return true;
+	}
+
 	showPreview(show) {
 		this.elemPreviewContainer.style.display = show ? 'block' : 'none';
-		localStorage.setItem('editor-config-show-preview', show?'1':'0');
+		if (!TaoBlog.notebook) { localStorage.setItem('editor-config-show-preview', show?'1':'0'); }
 		if (show) { this.updatePreview(this.source); }
 	}
 	setWrap(wrap) {

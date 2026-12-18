@@ -1,10 +1,14 @@
 import { PostFormUI } from './post-form.mjs';
+import { initNotebook, softenNotebookIcons } from './notes.mjs';
 
 document.addEventListener('DOMContentLoaded', () => {
+	if (TaoBlog.notebook && !TaoBlog.notebookPane) { initNotebook(null); return; }
+	if (TaoBlog.notebook) { softenNotebookIcons(); }
 	const post = TaoBlog.posts[TaoBlog.post_id];
 	const form = new PostFormUI();
 	form.initFrom(post);
-	form.showDraftRecovery(TaoBlog.postDraft);
+	if (TaoBlog.notebook) { TaoBlog.notebookEditor = form; }
+	else { form.showDraftRecovery(TaoBlog.postDraft); }
 	console.log('form', form);
 
 	// 在捕获阶段处理，确保编辑区获得焦点时也能保存。
@@ -15,6 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 		event.preventDefault();
 		event.stopPropagation();
-		await form.triggerSubmit();
+		if (TaoBlog.notebook) { await form.flushNotebook(); }
+		else { await form.triggerSubmit(); }
 	}, true);
 }, {once: true});
