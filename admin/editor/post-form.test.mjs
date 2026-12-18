@@ -136,6 +136,47 @@ test('notebook retains unsaved input on failure and permits retry', async () => 
 	assert.equal(ui._draftStatus.hidden, true);
 });
 
+for (const mode of ['TinyMDE', 'textarea']) {
+	test(`${mode} waits for confirmed IME input before autosave and preview`, async t => {
+		t.mock.timers.enable({ apis: ['setTimeout'] });
+		globalThis.TaoBlog = { notebook: false };
+		const ui = Object.create(PostFormUI.prototype);
+		const textarea = new EventTarget();
+		textarea.value = '# Initial';
+		Object.defineProperty(ui, 'elemSource', { value: textarea });
+		ui._editorContainer = new EventTarget();
+		ui._draftDialog = { open: false };
+		ui._sourceVersion = 0;
+		ui._previewRequestID = 0;
+		ui.editor = mode === 'TinyMDE' ? new EventTarget() : null;
+		const change = () => (ui.editor || textarea).dispatchEvent(new Event(ui.editor ? 'change' : 'input'));
+		const updates = [];
+		ui.sourceChanged(content => updates.push(content));
+		textarea.value = '# Before composition';
+		change();
+		ui._editorContainer.dispatchEvent(new Event('compositionstart'));
+		textarea.value = '# 拼';
+		change();
+		t.mock.timers.tick(2000);
+		assert.deepEqual(updates, []);
+		textarea.value = '# 拼音确认';
+		ui._editorContainer.dispatchEvent(new Event('compositionend'));
+		await Promise.resolve();
+		change();
+		t.mock.timers.tick(mode === 'TinyMDE' ? 1500 : 500);
+		assert.deepEqual(updates, ['# 拼音确认']);
+	});
+}
+
+test('IME composition blocks explicit flush and preview requests', async () => {
+	const ui = notebook();
+	ui._isComposing = true;
+	globalThis.fetch = () => assert.fail('must not save provisional input');
+	globalThis.PostManagementAPI = { previewPost: () => assert.fail('must not preview provisional input') };
+	assert.equal(await ui.flushNotebook(), false);
+	await ui.updatePreview(ui.source, true);
+});
+
 test('notebook requires at least one visible editing or preview pane', () => {
 	const ui = Object.create(PostFormUI.prototype);
 	ui._editorContainer = { style: {} };

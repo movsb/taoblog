@@ -393,12 +393,13 @@ export class PostFormUI {
 	}
 
 	_handleSourceChanged = (content) => {
+		if (this._isComposing) { return; }
 		if (TaoBlog.notebook) {
 			this.flushNotebook().then(() => this.updatePreview(this.source));
 			return;
 		}
 		this._draftRequests = this._draftRequests.then(() => {
-			if (this._savingPost || this._draftDialog.open || content !== this.source) { return; }
+			if (this._isComposing || this._savingPost || this._draftDialog.open || content !== this.source) { return; }
 			return this.updatePreview(content, true);
 		});
 	}
@@ -607,7 +608,7 @@ export class PostFormUI {
 	 * @param {boolean} saveDraft
 	 */
 	async updatePreview(content, saveDraft = false) {
-		if (this._savingPost) { return; }
+		if (this._isComposing || this._savingPost) { return; }
 		const id = TaoBlog.post_id;
 		const post = TaoBlog.posts[id];
 		const requestID = ++this._previewRequestID;
@@ -852,27 +853,33 @@ export class PostFormUI {
 	 * @param {(content: string) => void} callback
 	 */
 	sourceChanged(callback) {
-		let debouncing = undefined;
-		if (this.editor) { // tinymde
-			this.editor.addEventListener('change', (e)=>{
-				if (this._draftDialog.open) { return; }
-				this._setContentChanged(true);
-				clearTimeout(debouncing);
-				debouncing = setTimeout(() => {
-					callback(e.content);
-				}, 1500);
+		let debouncing;
+		let compositionSource;
+		const schedule = event => {
+			if (this._isComposing || event?.isComposing || this._draftDialog.open) { return; }
+			this._setContentChanged(true);
+			clearTimeout(debouncing);
+			debouncing = setTimeout(() => {
+				if (!this._isComposing) { callback(this.source); }
+			}, this.editor ? 1500 : 500);
+		};
+		this._editorContainer.addEventListener('compositionstart', () => {
+			compositionSource = this.source;
+			this._isComposing = true;
+			clearTimeout(debouncing);
+			// 忽略组词开始前尚未返回的预览，保存响应也不能清除后续输入的状态。
+			this._previewRequestID++;
+			this._sourceVersion++;
+		}, true);
+		this._editorContainer.addEventListener('compositionend', () => {
+			this._isComposing = false;
+			// 等编辑器同步最终确认内容后再读取 textarea。
+			queueMicrotask(() => {
+				if (this.source !== compositionSource || this._contentChanged) { schedule(); }
 			});
-		} else {
-			// textarea
-			this.elemSource.addEventListener('input', ()=>{
-				if (this._draftDialog.open) { return; }
-				this._setContentChanged(true);
-				clearTimeout(debouncing);
-				debouncing = setTimeout(() => {
-					callback(this.elemSource.value);
-				}, 500);
-			});
-		}
+		}, true);
+		if (this.editor) { this.editor.addEventListener('change', schedule); }
+		else { this.elemSource.addEventListener('input', schedule); }
 	}
 
 	beforeUnload(e) {
