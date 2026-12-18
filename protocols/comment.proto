@@ -87,6 +87,8 @@ enum Ownership {
 	// 自己创建的。
 	// 不包含草稿。
 	OwnershipMine = 1;
+	// 自己创建的全部文章，包含草稿。
+	OwnershipMineAll = 5;
 	// 他们分享的。
 	OwnershipShared = 2;
 	// 自己创建的 + 他们分享的。

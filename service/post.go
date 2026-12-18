@@ -160,6 +160,8 @@ func (s *Service) ListPosts(ctx context.Context, in *proto.ListPostsRequest) (*p
 		switch in.Ownership {
 		default:
 			return nil, fmt.Errorf(`未知所有者。`)
+		case proto.Ownership_OwnershipMineAll:
+			stmt.Where(`user_id=?`, ac.User.ID)
 		case proto.Ownership_OwnershipDrafts:
 			stmt.Where(`user_id=? AND status=?`, ac.User.ID, models.PostStatusDraft)
 		case proto.Ownership_OwnershipMine:
