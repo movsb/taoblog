@@ -87,8 +87,11 @@ export function initNotebook() {
 	editorCheckbox.setAttribute('aria-label', '显示编辑器');
 	editorToggle.append(editorCheckbox, icon('editor'));
 	toolbar.insertBefore(editorToggle, preview.closest('label'));
-	const changeView = () => {
-		if (!editorCheckbox.checked && !preview.checked) { editorCheckbox.checked = true; }
+	const changeView = event => {
+		if (!editorCheckbox.checked && !preview.checked) {
+			if (event.target === editorCheckbox) { preview.checked = true; }
+			else { editorCheckbox.checked = true; }
+		}
 		paneEditor(selected)?.setNotebookViews(editorCheckbox.checked, preview.checked);
 	};
 	editorCheckbox.addEventListener('change', changeView);
@@ -145,8 +148,22 @@ export function initNotebook() {
 	const flushPane = async pane => {
 		await pane?.ready;
 		const editor = paneEditor(pane);
-		return !pane || (!!editor && await editor.flushNotebook());
+		if (!pane) { return true; }
+		if (!editor || !await editor.flushNotebook()) { return false; }
+		// iframe 移除后不会再处理它的保存消息，关闭前同步最终文章信息。
+		updatePost(pane, pane.frame.contentWindow.TaoBlog.posts[pane.id]);
+		return true;
 	};
+	function updatePost(pane, post) {
+		const note = notes.find(item => String(item.id) === String(post.id));
+		if (note) { Object.assign(note, post); }
+		pane.title.textContent = post.title || '未命名笔记';
+		pane.button.title = pane.title.textContent;
+		pane.tab.querySelector('.notes-tab-icon > svg').replaceWith(icon(articleIconName(post)));
+		const link = [...tree.querySelectorAll('a[data-note-navigation]')].find(item => new URL(item.href).searchParams.get('id') === String(post.id));
+		if (link) { link.querySelector('svg').replaceWith(icon(articleIconName(post))); link.querySelector('span').textContent = pane.title.textContent; link.title = pane.title.textContent; }
+		if (selected === pane) { document.title = `${pane.title.textContent} · 笔记本`; }
+	}
 	const flush = async () => {
 		for (const pane of panes) { if (!await flushPane(pane)) { return false; } }
 		return true;
@@ -221,6 +238,7 @@ export function initNotebook() {
 	function pinPane(pane) { pane.persistent = true; pane.tab.classList.remove('is-temporary'); }
 	const openPane = async (href, push = true, persistent = false) => {
 		const url = new URL(href, window.location.href);
+		const newNote = url.searchParams.get('new') === '1';
 		const id = url.searchParams.get('id');
 		const existing = id && panes.find(pane => String(pane.id) === id);
 		if (existing) { if (persistent) { pinPane(existing); } selectPane(existing, push); return; }
@@ -272,6 +290,7 @@ export function initNotebook() {
 		pane.ready = new Promise(resolve => frame.addEventListener('load', () => {
 			const state = frame.contentWindow.TaoBlog;
 			if (!state?.notebookEditor) { fail('文章加载失败，请关闭标签后重试。'); resolve(); return; }
+			if (newNote) { state.notebookEditor.setNotebookViews(true, false); }
 			pane.id = state.post_id;
 			const post = state.posts[state.post_id];
 			title.textContent = post.title || '未命名笔记';
@@ -481,15 +500,7 @@ export function initNotebook() {
 			pane.dirty.classList.toggle('save-failed', failed);
 		}
 		if (event.data?.type === 'notebook-saved') {
-			const post = event.data.post;
-			const note = notes.find(item => String(item.id) === String(post.id));
-			if (note) { Object.assign(note, post); }
-			pane.title.textContent = post.title || '未命名笔记';
-			pane.button.title = pane.title.textContent;
-			pane.tab.querySelector('.notes-tab-icon > svg').replaceWith(icon(articleIconName(post)));
-			const link = [...tree.querySelectorAll('a[data-note-navigation]')].find(item => new URL(item.href).searchParams.get('id') === String(post.id));
-			if (link) { link.querySelector('svg').replaceWith(icon(articleIconName(post))); link.querySelector('span').textContent = pane.title.textContent; link.title = pane.title.textContent; }
-			if (selected === pane) { document.title = `${pane.title.textContent} · 笔记本`; }
+			updatePost(pane, event.data.post);
 		}
 	});
 	window.addEventListener('popstate', () => {
@@ -510,6 +521,34 @@ export function initNotebook() {
 		selectPane(panes[next]);
 		panes[next].button.focus();
 	});
+	if (window.webkit?.messageHandlers?.notebook) {
+		window.TaoBlogNotebook = {
+			async flush() {
+				await navigationQueue;
+				return flush();
+			},
+			async command(command) {
+				switch (command) {
+					case 'new': {
+						const url = new URL('notes', window.location.href);
+						url.searchParams.set('new', '1');
+						const note = notes.find(note => String(note.id) === String(selected?.id));
+						if (note?.category) { url.searchParams.set('category', note.category); }
+						await navigate(url.href, true, true);
+						break;
+					}
+					case 'close':
+						if (!selected) { return false; }
+						await closePane(selected);
+						break;
+					case 'search': setSidebar(true); search.focus(); search.select(); break;
+					case 'sidebar': sidebarToggle.click(); break;
+					default: return false;
+				}
+				return true;
+			},
+		};
+	}
 	render();
 	if (TaoBlog.post_id) { navigate(window.location.href, false).catch(fail); }
 }

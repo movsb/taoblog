@@ -51,11 +51,11 @@ TaoBlog.postDraft = {{ $.Draft }};
 	<header class="editor-header"{{if .NotebookPane}} hidden{{end}}>
 		<div>{{if .Notebook}}<h1 id="notes-title">{{.Post.Title}}</h1><span id="notes-save-status" role="status">已保存</span>{{else}}<a href="profile">← 返回个人资料</a><h1>文章编辑</h1>{{end}}</div>
 		<div class="editor-toolbar" role="group" aria-label="编辑器工具栏">
-			<button type="button" class="icon-button open-file-manager" title="文件管理器" aria-label="文件管理器"><svg class="notes-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5h6l2 2h10v12H3Z"/><path d="M3 7h18"/></svg></button>
 			<label class="icon-button preview-toggle" title="显示预览">
 				<input type="checkbox" id="toggle-preview" checked autocomplete="off" aria-label="显示预览">
 				<svg class="notes-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
 			</label>
+			<button type="button" class="icon-button open-file-manager" title="文件管理器" aria-label="文件管理器"><svg class="notes-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5h6l2 2h10v12H3Z"/><path d="M3 7h18"/></svg></button>
 			<button type="button" class="icon-button show-diff" title="显示变更" aria-label="显示变更"><svg class="notes-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5Z"/><path d="M9 10h6M12 7v6M9 17h6"/></svg></button>
 			<button type="button" class="icon-button" popovertarget="editor-settings" title="编辑器设置" aria-label="编辑器设置"><svg class="notes-ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--color-bg)"/><circle cx="16" cy="12" r="2" fill="var(--color-bg)"/><circle cx="10" cy="18" r="2" fill="var(--color-bg)"/></svg></button>
 			{{if not .Notebook}}<button type="button" id="open-save-dialog">保存…</button>{{end}}

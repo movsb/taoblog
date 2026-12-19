@@ -1,6 +1,8 @@
 package server
 
 import (
+	"net"
+	"net/http"
 	"time"
 
 	"github.com/movsb/taoblog/cmd/config"
@@ -8,6 +10,21 @@ import (
 )
 
 type With func(s *Server)
+
+// 使用已经绑定的监听器，供内嵌应用分配本机端口。
+func WithHTTPListener(listener net.Listener) With {
+	return func(s *Server) { s.httpListener = listener }
+}
+
+// 在现有认证和路由之外包装 HTTP 入口。
+func WithHTTPHandler(wrapper func(http.Handler) http.Handler) With {
+	return func(s *Server) { s.httpHandler = wrapper }
+}
+
+// 禁用文件存储的磁盘缓存，供本地笔记本直接读取文件数据库。
+func WithoutFileCache() With {
+	return func(s *Server) { s.disableFileCache = true }
+}
 
 // 请求节流器。
 func WithRequestThrottler(throttler grpc.UnaryServerInterceptor) With {

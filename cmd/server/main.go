@@ -65,10 +65,17 @@ import (
 type Server struct {
 	testing bool
 
+	// 以下两者选其一。
+	// 如果 listener 为空，则使用 addr。
+	//
 	// 运行时的真实 HTTP 地址。
 	// 形如：127.0.0.1:2564，不包含协议、路径等。
-	httpAddr   string
+	httpAddr     string
+	httpListener net.Listener
+
 	httpServer *http.Server
+
+	httpHandler func(http.Handler) http.Handler
 
 	grpcAddr string
 
@@ -76,7 +83,8 @@ type Server struct {
 	throttler        grpc.UnaryServerInterceptor
 	throttlerEnabled atomic.Bool
 	// 维护模式。
-	maintenanceMode maintenance.MaintenanceMode
+	maintenanceMode  maintenance.MaintenanceMode
+	disableFileCache bool
 
 	createFirstPost  bool
 	initialTimezone  *time.Location
@@ -287,11 +295,14 @@ func (s *Server) initDatabases(ctx context.Context, cfg *config.Config) (
 	cacheDB = taorm.NewDB(cacheDBRaw)
 	filesDB = taorm.NewDB(filesDBRaw)
 
-	cacheBase := utils.Must1(os.UserCacheDir())
-	cacheDir := filepath.Join(cacheBase, version.NameLowercase)
-	utils.Must(os.MkdirAll(cacheDir, 0755))
-	cacheRoot := utils.Must1(os.OpenRoot(cacheDir))
-	log.Println(`文件缓存目录：`, cacheDir)
+	var cacheRoot *os.Root
+	if !s.disableFileCache {
+		cacheBase := utils.Must1(os.UserCacheDir())
+		cacheDir := filepath.Join(cacheBase, version.NameLowercase)
+		utils.Must(os.MkdirAll(cacheDir, 0755))
+		cacheRoot = utils.Must1(os.OpenRoot(cacheDir))
+		log.Println(`文件缓存目录：`, cacheDir)
+	}
 
 	dataStore := storage.NewDataStore(filesDB)
 	filesStore = storage.NewSQLite(postsDB, dataStore, cacheRoot)
@@ -338,7 +349,9 @@ func (s *Server) initDatabases(ctx context.Context, cfg *config.Config) (
 		postsDBRaw.Close()
 		filesDBRaw.Close()
 		cacheDBRaw.Close()
-		cacheRoot.Close()
+		if cacheRoot != nil {
+			cacheRoot.Close()
+		}
 	}
 
 	return
@@ -602,9 +615,6 @@ func (s *Server) serveGRPC(ctx context.Context) (func(), grpc.ServiceRegistrar) 
 // 真实地址回写到 s.httpAddr 中。
 func (s *Server) serveHTTP(ctx context.Context, addr string, h http.Handler) {
 	debugRequest := func(w http.ResponseWriter, r *http.Request) {
-		// if strings.HasPrefix(r.URL.Path, `/v3/posts/1801/files`) {
-		// 	log.Println(1)
-		// }
 		h.ServeHTTP(w, r)
 	}
 
@@ -627,10 +637,19 @@ func (s *Server) serveHTTP(ctx context.Context, addr string, h http.Handler) {
 		),
 	}
 
-	l, err := (&net.ListenConfig{}).Listen(ctx, "tcp4", server.Addr)
-	if err != nil {
-		log.Fatalln(err)
+	if s.httpHandler != nil {
+		server.Handler = s.httpHandler(server.Handler)
 	}
+
+	l := s.httpListener
+	if l == nil {
+		var err error
+		l, err = (&net.ListenConfig{}).Listen(ctx, "tcp4", server.Addr)
+		if err != nil {
+			log.Fatalln(err)
+		}
+	}
+
 	// 总是会被 http.Server 关闭。
 	// defer l.Close()
 	s.httpAddr = l.Addr().String()

@@ -70,7 +70,7 @@ body.admin.editor.notebook {
 			padding: 0 var(--notes-sidebar-inset);
 		}
 
-		h1 { flex: 1; font-size: 13px; font-weight: 600; margin: 0; }
+		h1 { flex: 1; font-size: 13px; font-weight: 600; margin: 0; cursor: default; user-select: none; }
 		> header, > .notes-search, > #notes-status { flex-shrink: 0; }
 
 		&.is-editing-categories {
