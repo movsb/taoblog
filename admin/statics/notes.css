@@ -1,4 +1,14 @@
+html:has(> body.admin.editor.notebook) {
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+
 body.admin.editor.notebook {
+	height: 100dvh;
+	min-height: 0;
+	overflow: hidden;
+	overscroll-behavior: none;
 	padding: 0;
 	flex-direction: row;
 	gap: 0;
@@ -391,6 +401,7 @@ body.admin.editor.notebook {
 
 		&:hover, &:has(:focus-visible) {
 			.notes-tab-close { display: inline-flex; }
+			.notes-tab-icon { visibility: hidden; }
 		}
 
 		&:has([aria-selected="true"]) {
@@ -400,7 +411,6 @@ body.admin.editor.notebook {
 			.notes-tab-dirty { background: var(--color-bg); }
 			.notes-tab-close {
 				background: var(--color-bg);
-				box-shadow: -5px 0 5px var(--color-bg);
 				&:hover { background: linear-gradient(var(--notes-hover), var(--notes-hover)), var(--color-bg); }
 			}
 		}
@@ -409,17 +419,23 @@ body.admin.editor.notebook {
 	.notes-tab-close {
 		display: none;
 		position: absolute;
-		right: 8px;
+		left: 12px;
 		top: 50%;
+		width: 16px;
+		height: 16px;
+		flex-basis: 16px;
 		transform: translateY(-50%);
 		margin: 0;
 		font-size: 16px;
 		background: var(--code-bg);
-		box-shadow: -5px 0 5px var(--code-bg);
+		box-shadow: none;
 		z-index: 1;
 
 		&:hover { background: linear-gradient(var(--notes-hover), var(--notes-hover)), var(--code-bg); }
 		@media (hover: none) { display: inline-flex; }
+	}
+	@media (hover: none) {
+		.notes-document-tab .notes-tab-icon { visibility: hidden; }
 	}
 
 	.notes-tab-icon { position: relative; display: inline-flex; flex: 0 0 16px; width: 16px; height: 16px; }
@@ -496,3 +512,32 @@ body.admin.editor.notebook {
 		&[hidden] { display: none; }
 	}
 }
+
+body.admin.editor.notebook #notes-collapse-all[hidden] { display: none; }
+body.admin.editor.notebook #notes-category-menu {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	padding: 4px;
+	min-width: 128px;
+	border: 1px solid var(--border-color);
+	border-radius: 6px;
+	background: var(--color-bg);
+	color: var(--color-fg);
+	box-shadow: 0 4px 16px #0003;
+}
+body.admin.editor.notebook #notes-category-menu button {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 6px 10px;
+	border: 0;
+	border-radius: 3px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	box-shadow: none;
+	cursor: pointer;
+}
+body.admin.editor.notebook #notes-category-menu button:hover { background: var(--notes-hover); }

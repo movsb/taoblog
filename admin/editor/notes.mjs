@@ -1,4 +1,5 @@
 const icons = {
+	category: '<path d="M10 20H5.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3a2 2 0 0 1 1.5.7l1.4 1.6a2 2 0 0 0 1.5.7h5.6a2 2 0 0 1 2 2v1"/><circle cx="17" cy="17" r="3"/><path d="M17 12v2m0 6v2m5-5h-2m-6 0h-2m8.5-3.5-1.4 1.4m-4.2 4.2-1.4 1.4m7 0-1.4-1.4m-4.2-4.2-1.4-1.4"/>',
 	plus: '<path d="M12 6v12M6 12h12"/>',
 	edit: '<path d="m14.5 5.5 4 4M5 19l4-1 10-10a2.8 2.8 0 0 0-4-4L5 14Z"/>',
 	file: '<rect x="5" y="3.5" width="14" height="17" rx="3"/><path d="M9 8h6M9 12h6M9 16h4"/>',
@@ -7,6 +8,7 @@ const icons = {
 	lock: '<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
 	editor: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="m9 9-3 3 3 3m6-6 3 3-3 3"/>',
 	sidebar: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>',
+	recent: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
 	close: '<path d="m8 8 8 8M16 8l-8 8"/>',
 };
 
@@ -40,11 +42,29 @@ export function initNotebook() {
 	const current = notes.find(note => String(note.id) === String(TaoBlog.post_id));
 	const currentCategory = current ? Number(current.category || 0) : null;
 	const collapsed = new Set([0, ...categories.map(category => Number(category.id))].filter(id => id !== currentCategory));
+	let recent = (window.TaoBlogNativeWorkspace?.sort || localStorage.getItem('notebook-sort')) === 'recent';
+	let managingCategories = false;
 	let expandSearch = false;
 	let composingSearch = false;
 	let searchQuery = search.value.trim().toLocaleLowerCase();
 	const panes = [];
 	let selected = null;
+	const nativeWorkspace = window.webkit?.messageHandlers?.notebook;
+	let restoringWorkspace = true;
+	function saveWorkspace() {
+		if (!nativeWorkspace || restoringWorkspace) { return; }
+		const persistent = panes.filter(pane => pane.persistent && Number(pane.id) > 0);
+		const active = persistent.includes(selected) ? selected : persistent.at(-1);
+		nativeWorkspace.postMessage({ type: 'workspace', workspace: {
+			version: 1,
+			sort: recent ? 'recent' : 'category',
+			tabs: persistent.map(pane => {
+				const views = paneEditor(pane)?._notebookViews || pane.views || { editor: false, preview: true };
+				return { id: Number(pane.id), editor: views.editor, preview: views.preview };
+			}),
+			selected: active ? Number(active.id) : null,
+		} });
+	}
 	let serial = 0;
 	const host = document.createElement('section');
 	host.id = 'notes-panes';
@@ -93,6 +113,7 @@ export function initNotebook() {
 			else { editorCheckbox.checked = true; }
 		}
 		paneEditor(selected)?.setNotebookViews(editorCheckbox.checked, preview.checked);
+		saveWorkspace();
 	};
 	editorCheckbox.addEventListener('change', changeView);
 	preview.addEventListener('change', changeView);
@@ -138,8 +159,8 @@ export function initNotebook() {
 	const empty = document.querySelector('#notes-empty') || document.createElement('section');
 	if (!empty.id) {
 		empty.id = 'notes-empty';
-		const heading = document.createElement('h2');
-		heading.textContent = '从左侧选择文章，开始编辑';
+		const heading = document.createElement('p');
+		heading.textContent = '没有打开文档。';
 		empty.append(heading);
 	}
 	contents.append(empty);
@@ -156,7 +177,9 @@ export function initNotebook() {
 	};
 	function updatePost(pane, post) {
 		const note = notes.find(item => String(item.id) === String(post.id));
+		const reordered = recent && note && note.modified !== post.modified;
 		if (note) { Object.assign(note, post); }
+		if (reordered) { render(); }
 		pane.title.textContent = post.title || '未命名笔记';
 		pane.button.title = pane.title.textContent;
 		pane.tab.querySelector('.notes-tab-icon > svg').replaceWith(icon(articleIconName(post)));
@@ -180,8 +203,7 @@ export function initNotebook() {
 		}
 		if (currentLink) {
 			const folder = currentLink.closest('details');
-			folder.open = true;
-			collapsed.delete(Number(folder.dataset.category));
+			if (folder) { folder.open = true; collapsed.delete(Number(folder.dataset.category)); }
 			const articleBounds = currentLink.getBoundingClientRect();
 			const listBounds = tree.getBoundingClientRect();
 			if (articleBounds.top < listBounds.top) { tree.scrollTop += articleBounds.top - listBounds.top; }
@@ -222,6 +244,7 @@ export function initNotebook() {
 		editorCheckbox.checked = views?.editor || false;
 		preview.checked = views?.preview ?? true;
 		syncSelection();
+		saveWorkspace();
 	}
 	async function closePane(pane) {
 		if (!await flushPane(pane)) { fail('内容尚未保存，请检查网络后重试。'); return; }
@@ -230,13 +253,14 @@ export function initNotebook() {
 		panes.splice(index, 1);
 		pane.frame.remove();
 		pane.tab.remove();
+		saveWorkspace();
 		if (selected === pane) {
 			selectPane(panes[Math.min(index, panes.length - 1)] || null);
 			if (!selected) { history.pushState(null, '', new URL('notes', window.location.href)); }
 		}
 	}
-	function pinPane(pane) { pane.persistent = true; pane.tab.classList.remove('is-temporary'); }
-	const openPane = async (href, push = true, persistent = false) => {
+	function pinPane(pane) { pane.persistent = true; pane.tab.classList.remove('is-temporary'); saveWorkspace(); }
+	const openPane = async (href, push = true, persistent = false, views = null) => {
 		const url = new URL(href, window.location.href);
 		const newNote = url.searchParams.get('new') === '1';
 		const id = url.searchParams.get('id');
@@ -286,11 +310,12 @@ export function initNotebook() {
 		close.title = '关闭文章';
 		close.append(icon('close'));
 		tab.append(button, close);
-		const pane = { id, frame, tab, button, title, dirty, persistent };
+		const pane = { id, frame, tab, button, title, dirty, persistent, views };
 		pane.ready = new Promise(resolve => frame.addEventListener('load', () => {
 			const state = frame.contentWindow.TaoBlog;
 			if (!state?.notebookEditor) { fail('文章加载失败，请关闭标签后重试。'); resolve(); return; }
-			if (newNote) { state.notebookEditor.setNotebookViews(true, false); }
+			if (views) { state.notebookEditor.setNotebookViews(views.editor, views.preview); }
+			else if (newNote) { state.notebookEditor.setNotebookViews(true, false); }
 			pane.id = state.post_id;
 			const post = state.posts[state.post_id];
 			title.textContent = post.title || '未命名笔记';
@@ -318,7 +343,23 @@ export function initNotebook() {
 		return pending;
 	};
 
+	const matchesSearch = note => (note.title || '未命名笔记').toLocaleLowerCase().includes(searchQuery);
+	function noteLink(note) {
+		const link = document.createElement('a');
+		link.href = `notes?id=${encodeURIComponent(note.id)}`;
+		const title = document.createElement('span');
+		title.textContent = note.title || '未命名笔记';
+		link.title = title.textContent;
+		link.append(icon(articleIconName(note)), title);
+		link.draggable = true;
+		link.addEventListener('dragstart', event => event.dataTransfer.setData('application/x-taoblog-note', String(note.id)));
+		link.dataset.noteNavigation = '';
+		if (selected && String(note.id) === String(selected.id)) { link.setAttribute('aria-current', 'page'); }
+		return link;
+	}
+
 	function render() {
+		syncSort();
 		const scrollTop = tree.scrollTop;
 		if (!searchQuery) {
 			for (const folder of tree.querySelectorAll('details[data-category]')) {
@@ -328,6 +369,12 @@ export function initNotebook() {
 		}
 		tree.replaceChildren();
 		const query = searchQuery;
+		if (recent && !managingCategories) {
+			for (const note of notes.filter(matchesSearch).sort((a, b) => Number(b.modified || 0) - Number(a.modified || 0) || Number(b.id) - Number(a.id))) { tree.append(noteLink(note)); }
+			if (!tree.children.length) { tree.textContent = '没有匹配的笔记'; }
+			tree.scrollTop = scrollTop;
+			return;
+		}
 		const groups = [{ id: 0, name: '未分类' }, ...categories];
 		for (const category of groups) {
 			const items = notes.filter(note => Number(note.category || 0) === Number(category.id) && (note.title || '未命名笔记').toLocaleLowerCase().includes(query));
@@ -415,17 +462,7 @@ export function initNotebook() {
 				} catch (error) { fail(error); }
 			});
 			for (const note of items) {
-				const link = document.createElement('a');
-				link.href = `notes?id=${encodeURIComponent(note.id)}`;
-				const title = document.createElement('span');
-				title.textContent = note.title || '未命名笔记';
-				link.title = title.textContent;
-				link.append(icon(articleIconName(note)), title);
-				link.draggable = true;
-				link.addEventListener('dragstart', event => event.dataTransfer.setData('application/x-taoblog-note', String(note.id)));
-				link.dataset.noteNavigation = '';
-				if (selected && String(note.id) === String(selected.id)) { link.setAttribute('aria-current', 'page'); }
-				folder.append(link);
+				folder.append(noteLink(note));
 			}
 			if (!items.length) {
 				const empty = document.createElement('p');
@@ -468,15 +505,57 @@ export function initNotebook() {
 		navigate(link.href, true, true).catch(fail);
 	});
 	const editCategories = document.querySelector('#notes-edit-categories');
-	editCategories.append(icon('edit'));
-	editCategories.addEventListener('click', () => {
-		const editing = editCategories.getAttribute('aria-pressed') !== 'true';
-		editCategories.setAttribute('aria-pressed', String(editing));
-		editCategories.title = editing ? '完成编辑分类' : '编辑分类';
-		editCategories.setAttribute('aria-label', editCategories.title);
-		document.querySelector('#notes-sidebar').classList.toggle('is-editing-categories', editing);
+	editCategories.append(icon('category'));
+	const categoryMenu = document.createElement('div');
+	categoryMenu.id = 'notes-category-menu';
+	categoryMenu.setAttribute('popover', 'auto');
+	categoryMenu.setAttribute('aria-label', '分类管理');
+	const editCategoryAction = document.createElement('button');
+	editCategoryAction.type = 'button';
+	editCategoryAction.textContent = '编辑分类';
+	const newCategoryAction = document.createElement('button');
+	newCategoryAction.type = 'button';
+	newCategoryAction.textContent = '新建分类';
+	categoryMenu.append(editCategoryAction, newCategoryAction);
+	document.body.append(categoryMenu);
+	// macOS 点击按钮未必转移焦点，保留菜单焦点直到 click 执行。
+	categoryMenu.addEventListener('pointerdown', event => {
+		if (event.button === 0 && event.target.closest('button')) { event.preventDefault(); }
 	});
-	document.querySelector('#notes-new-category').addEventListener('click', async () => {
+	const closeCategoryMenu = () => {
+		if (categoryMenu.matches(':popover-open')) { categoryMenu.hidePopover(); }
+	};
+	categoryMenu.addEventListener('focusout', () => {
+		queueMicrotask(() => {
+			if (!categoryMenu.contains(document.activeElement) && document.activeElement !== editCategories) { closeCategoryMenu(); }
+		});
+	});
+	categoryMenu.addEventListener('toggle', event => {
+		if (event.newState === 'open') { editCategoryAction.focus(); }
+	});
+	window.addEventListener('blur', closeCategoryMenu);
+	editCategories.setAttribute('popovertarget', categoryMenu.id);
+	editCategories.addEventListener('click', () => {
+		const bounds = editCategories.getBoundingClientRect();
+		categoryMenu.style.top = `${bounds.bottom + 4}px`;
+		categoryMenu.style.left = `${Math.max(4, Math.min(bounds.left, window.innerWidth - 144))}px`;
+		editCategoryAction.textContent = managingCategories ? '取消编辑' : '编辑分类';
+	});
+	editCategoryAction.addEventListener('click', () => {
+		categoryMenu.hidePopover();
+		managingCategories = !managingCategories;
+		editCategories.setAttribute('aria-pressed', String(managingCategories));
+		sidebar.classList.toggle('is-editing-categories', managingCategories);
+		render();
+		syncSelection();
+	});
+	newCategoryAction.addEventListener('click', async () => {
+		categoryMenu.hidePopover();
+		// prompt 会阻塞渲染，先让关闭后的菜单完成一帧绘制。
+		await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+		await createCategory();
+	});
+	async function createCategory() {
 		const name = prompt('新分类名称')?.trim();
 		if (!name) { return; }
 		try {
@@ -484,6 +563,26 @@ export function initNotebook() {
 			categories.push(category);
 			render();
 		} catch (error) { fail(error); }
+	}
+	const sort = document.querySelector('#notes-sort');
+	const collapse = document.querySelector('#notes-collapse-all');
+	function syncSort() {
+		sort.title = recent ? '按分类排序' : '按最近排序';
+		sort.setAttribute('aria-label', sort.title);
+		sort.replaceChildren(icon(recent ? 'folder' : 'recent'));
+		collapse.hidden = recent && !managingCategories;
+	}
+	sort.addEventListener('click', () => {
+		recent = !recent;
+		localStorage.setItem('notebook-sort', recent ? 'recent' : 'category');
+		saveWorkspace();
+		managingCategories = false;
+		sidebar.classList.remove('is-editing-categories');
+		editCategories.setAttribute('aria-pressed', 'false');
+		editCategories.title = '分类管理';
+		editCategories.setAttribute('aria-label', editCategories.title);
+		render();
+		syncSelection();
 	});
 	window.addEventListener('message', event => {
 		if (event.origin !== window.location.origin) { return; }
@@ -525,6 +624,7 @@ export function initNotebook() {
 		window.TaoBlogNotebook = {
 			async flush() {
 				await navigationQueue;
+				saveWorkspace();
 				return flush();
 			},
 			async command(command) {
@@ -550,5 +650,27 @@ export function initNotebook() {
 		};
 	}
 	render();
-	if (TaoBlog.post_id) { navigate(window.location.href, false).catch(fail); }
+	async function restoreWorkspace() {
+		const workspace = window.TaoBlogNativeWorkspace;
+		try {
+			if (nativeWorkspace && workspace?.version === 1 && Array.isArray(workspace.tabs)) {
+				const seen = new Set();
+				for (const tab of workspace.tabs) {
+					if (!Number.isSafeInteger(tab.id) || seen.has(tab.id) || !notes.some(note => Number(note.id) === tab.id)) { continue; }
+					seen.add(tab.id);
+					const views = { editor: !!tab.editor, preview: !!tab.preview || !tab.editor };
+					await navigate(`notes?id=${tab.id}`, false, true, views);
+					await panes.at(-1)?.ready;
+				}
+				selectPane(panes.find(pane => Number(pane.id) === workspace.selected) || panes.at(-1) || null, false);
+				const url = new URL('notes', window.location.href);
+				if (selected) { url.searchParams.set('id', selected.id); }
+				history.replaceState(null, '', url);
+			} else if (TaoBlog.post_id) { await navigate(window.location.href, false); }
+		} finally {
+			restoringWorkspace = false;
+			saveWorkspace();
+		}
+	}
+	restoreWorkspace().catch(fail);
 }

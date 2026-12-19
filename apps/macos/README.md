@@ -16,7 +16,6 @@ AppKit + WKWebView 独立应用，内置 TaoBlog 本地服务和编辑器。支�
 │   ├── files.db
 │   ├── cache.db
 │   ├── server.log
-│   └── access.log
 └── 工作笔记/
     └── …
 ```
@@ -84,3 +83,5 @@ open apps/macos/dist/笔记本.app --args --notebook '/path/to/个人笔记'
 go test ./apps/macos/server
 node --test admin/editor/*.test.mjs
 ```
+
+持久打开的文章标签、当前选中文章和编辑器／预览显示方式保存在笔记本目录的 `workspace.json`，重新打开时恢复。临时标签不恢复；已删除的文章自动跳过。此文件可删除以重置标签状态，不影响文章内容。

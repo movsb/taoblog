@@ -11,6 +11,11 @@ import (
 
 type With func(s *Server)
 
+// 禁用 HTTP 访问日志。
+func WithoutAccessLog() With {
+	return func(s *Server) { s.disableAccessLog = true }
+}
+
 // 使用已经绑定的监听器，供内嵌应用分配本机端口。
 func WithHTTPListener(listener net.Listener) With {
 	return func(s *Server) { s.httpListener = listener }

@@ -105,6 +105,7 @@ func run(input io.Reader, output io.Writer) error {
 	instance = server.NewServer(
 		server.WithHTTPListener(listener),
 		server.WithoutFileCache(),
+		server.WithoutAccessLog(),
 		server.WithConfigOverride(func(config *config.Config) bool {
 			// 本机地址由每次启动分配，不能被数据库里的站点设置覆盖。
 			config.Site.Home = origin + "/"

@@ -97,7 +97,7 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 				self.notebook = notebook
 				self.window?.title = notebook.name
 				self.window?.setFrameAutosaveName("NotebookWindow-" + notebook.id.uuidString)
-				self.showMessage("正在打开“\(notebook.name)”", detail: "正在启动内置的本地服务…", busy: true)
+				self.showMessage("正在打开笔记本…", detail: "", busy: true)
 				let server = LocalNotebookServer(notebook: notebook)
 				self.localServer = server
 				server.onUnexpectedExit = { [weak self] in
@@ -135,7 +135,8 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 			let name = String(data: nameData, encoding: .utf8) else { return }
 		let controller = webView.configuration.userContentController
 		controller.removeAllUserScripts()
-		controller.addUserScript(WKUserScript(source: "window.TaoBlogNativeNotebookName = " + name + ";\n" + source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+		let workspace = notebook.loadWorkspace().flatMap { try? JSONEncoder().encode($0) }.flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+		controller.addUserScript(WKUserScript(source: "window.TaoBlogNativeWorkspace = " + workspace + ";\nwindow.TaoBlogNativeNotebookName = " + name + ";\n" + source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 	}
 
 	func stopLocalServer(_ completion: @escaping () -> Void) {
@@ -259,6 +260,19 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 	func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
 		guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url, site?.contains(url) == true,
 			let body = message.body as? [String: Any] else { return }
+		if body["type"] as? String == "workspace" {
+			guard let value = body["workspace"], let data = try? JSONSerialization.data(withJSONObject: value),
+				let workspace = try? JSONDecoder().decode(NotebookFolder.Workspace.self, from: data) else { return }
+			do {
+				if let notebook {
+					try notebook.saveWorkspace(workspace)
+					// 刷新页面时也注入最新状态，而非首次打开时的快照。
+					installBridge(for: notebook)
+				}
+			}
+			catch { showError("无法保存标签页状态：\(error.localizedDescription)") }
+			return
+		}
 		func rects(_ key: String) -> [NSRect] {
 			(body[key] as? [[String: Double]] ?? []).compactMap { value in
 				guard let x = value["x"], let y = value["y"], let width = value["width"], let height = value["height"],
@@ -403,6 +417,7 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 		let heading = NSTextField(labelWithString: title)
 		heading.font = .systemFont(ofSize: 20, weight: .semibold)
 		let description = NSTextField(wrappingLabelWithString: detail)
+		description.isHidden = detail.isEmpty
 		description.textColor = .secondaryLabelColor
 		description.alignment = .center
 		let buttons = NSStackView(views: [

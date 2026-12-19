@@ -75,6 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 		return .terminateLater
 	}
 
+	func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+		return true
+	}
+
 	@objc func createNotebook(_ sender: Any?) {
 		let controller = active ?? makeWindow()
 		guard let window = controller.window, window.attachedSheet == nil else { return }

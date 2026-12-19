@@ -31,6 +31,34 @@ struct NotebookFolder: Equatable {
 		return NotebookFolder(directory: directory, id: manifest.id)
 	}
 
+	struct Workspace: Codable, Equatable {
+		struct Tab: Codable, Equatable {
+			let id: Int
+			let editor: Bool
+			let preview: Bool
+		}
+		let version: Int
+		let tabs: [Tab]
+		let selected: Int?
+		var sort: String? = nil
+	}
+
+	func loadWorkspace() -> Workspace? {
+		guard let data = try? Data(contentsOf: directory.appendingPathComponent("workspace.json")),
+			let workspace = try? JSONDecoder().decode(Workspace.self, from: data), workspace.version == 1 else { return nil }
+		return workspace
+	}
+
+	func saveWorkspace(_ workspace: Workspace) throws {
+		guard workspace.version == 1, workspace.tabs.count <= 1000,
+			workspace.tabs.allSatisfy({ $0.id > 0 && ($0.editor || $0.preview) }),
+			Set(workspace.tabs.map(\.id)).count == workspace.tabs.count,
+			workspace.selected == nil || workspace.tabs.contains(where: { $0.id == workspace.selected }) else { return }
+		let encoder = JSONEncoder()
+		encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+		try encoder.encode(workspace).write(to: directory.appendingPathComponent("workspace.json"), options: .atomic)
+	}
+
 	func bookmark() throws -> Data { try directory.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil) }
 	static func restore(_ data: Data) throws -> NotebookFolder {
 		var stale = false

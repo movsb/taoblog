@@ -26,6 +26,21 @@ struct NotebookChecks {
 		catch NotebookFolder.Failure.alreadyExists {}
 		do { _ = try NotebookFolder.open(root); fatalError("Non-notebook directory accepted") }
 		catch NotebookFolder.Failure.invalidNotebook {}
+		precondition(first.loadWorkspace() == nil)
+		let workspace = NotebookFolder.Workspace(version: 1, tabs: [
+			.init(id: 12, editor: true, preview: false),
+			.init(id: 7, editor: false, preview: true),
+		], selected: 12)
+		try first.saveWorkspace(workspace)
+		let workspaceReopened = try NotebookFolder.open(first.directory)
+		precondition(workspaceReopened.loadWorkspace() == workspace)
+		precondition(second.loadWorkspace() == nil)
+		try first.saveWorkspace(.init(version: 1, tabs: [.init(id: 12, editor: false, preview: false)], selected: 12))
+		precondition(first.loadWorkspace() == workspace)
+		try Data("invalid json".utf8).write(to: second.directory.appendingPathComponent("workspace.json"))
+		precondition(second.loadWorkspace() == nil)
+		try first.saveWorkspace(.init(version: 1, tabs: [], selected: nil))
+		precondition(first.loadWorkspace()?.tabs.isEmpty == true)
 		let renamed = root.appendingPathComponent("重命名后的笔记本", isDirectory: true)
 		try FileManager.default.moveItem(at: first.directory, to: renamed)
 		let moved = try NotebookFolder.open(renamed)

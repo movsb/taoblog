@@ -75,7 +75,8 @@ type Server struct {
 
 	httpServer *http.Server
 
-	httpHandler func(http.Handler) http.Handler
+	httpHandler      func(http.Handler) http.Handler
+	disableAccessLog bool
 
 	grpcAddr string
 
@@ -614,6 +615,10 @@ func (s *Server) serveGRPC(ctx context.Context) (func(), grpc.ServiceRegistrar) 
 // 运行 HTTP 服务。
 // 真实地址回写到 s.httpAddr 中。
 func (s *Server) serveHTTP(ctx context.Context, addr string, h http.Handler) {
+	requestLogger := func(next http.Handler) http.Handler { return next }
+	if !s.disableAccessLog {
+		requestLogger = logs.NewRequestLoggerHandler(`access.log`)
+	}
 	debugRequest := func(w http.ResponseWriter, r *http.Request) {
 		h.ServeHTTP(w, r)
 	}
@@ -630,7 +635,7 @@ func (s *Server) serveHTTP(ctx context.Context, addr string, h http.Handler) {
 			// 但是，gateway 虽然有了 auth context，但是如果使用的是 grpc-client，
 			// 无法传递给 server，会再次用 auth.NewContextForRequestAsGateway 再度解析并传递。
 			s.authMiddleware.UserFromCookieHandler,
-			logs.NewRequestLoggerHandler(`access.log`),
+			requestLogger,
 			s.maintenanceMode.Handler(func(ctx context.Context, r *http.Request) bool {
 				return user.Context(ctx).User.IsAdmin() || strings.HasPrefix(r.URL.Path, `/debug/`)
 			}),
