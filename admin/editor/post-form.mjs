@@ -619,7 +619,10 @@ export class PostFormUI {
 		try {
 			const rsp = await PostManagementAPI.previewPost(
 				id, post.source_type, content,
-				saveDraft, post.modified, this._draftTime, this._previewRendering,
+				saveDraft, post.modified, this._draftTime,
+				this._notebookViews?.preview && !this._notebookViews.editor
+					? { render_video: true, render_iframe: true, render_mxl: true }
+					: this._previewRendering,
 			);
 			if (this._savingPost || requestID !== this._previewRequestID) { return; }
 			if (saveDraft) {
@@ -920,6 +923,10 @@ export class PostFormUI {
 	setNotebookViews(editor, preview) {
 		if (!editor && !preview) { return false; }
 		this._notebookViews = { editor, preview };
+		for (const input of this._form?.querySelectorAll?.('[data-preview-render]') || []) {
+			input.disabled = !editor;
+			input.checked = !editor || !!this._previewRendering?.[`render_${input.dataset.previewRender}`];
+		}
 		this._editorContainer.parentElement?.classList.toggle('notes-split-view', editor && preview);
 		this._editorContainer.style.display = editor ? '' : 'none';
 		this.checkBoxTogglePreview.checked = preview;

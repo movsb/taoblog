@@ -29,6 +29,17 @@ function icon(name) {
 
 export function articleIconName(post) { return post?.status === 'public' ? 'file' : 'lock'; }
 
+export function internalNoteID(href, base, notes) {
+	const url = new URL(href, base);
+	if (url.origin !== new URL(base).origin) { return null; }
+	const path = url.pathname.replace(/\/$/, '');
+	const id = path === '/admin/notes' ? url.searchParams.get('id') : /^\/(\d+)$/.exec(path)?.[1];
+	if (id && Number.isSafeInteger(Number(id)) && Number(id) > 0) { return Number(id); }
+	return notes.find(note =>
+		(note.link && new URL(note.link, base).pathname.replace(/\/$/, '') === path) ||
+		(note.slug && `/${note.slug.replace(/^\/|\/$/g, '')}` === path))?.id ?? null;
+}
+
 export function noteTitle(source) {
 	return source.split('\n').map(line => line.trim()).find(line => line)?.replace(/^#{1,6}\s+/, '') || '未命名笔记';
 }
@@ -247,7 +258,9 @@ export function initNotebook() {
 		saveWorkspace();
 	}
 	async function closePane(pane) {
-		if (!await flushPane(pane)) { fail('内容尚未保存，请检查网络后重试。'); return; }
+		let saved = false;
+		try { saved = await flushPane(pane); } catch {}
+		if (!saved && !confirm(`“${pane.title.textContent}”无法确认已保存。是否不保存并关闭？\n未保存的修改将丢失。`)) { return; }
 		const index = panes.indexOf(pane);
 		if (index < 0) { return; }
 		panes.splice(index, 1);
@@ -313,7 +326,18 @@ export function initNotebook() {
 		const pane = { id, frame, tab, button, title, dirty, persistent, views };
 		pane.ready = new Promise(resolve => frame.addEventListener('load', () => {
 			const state = frame.contentWindow.TaoBlog;
-			if (!state?.notebookEditor) { fail('文章加载失败，请关闭标签后重试。'); resolve(); return; }
+			if (!state?.notebookEditor) { fail('文章加载失败，请关闭标签后重试。'); resolve(false); return; }
+			frame.contentDocument.addEventListener('click', event => {
+				const link = event.target.closest('a[href]');
+				if (!link || link.hasAttribute('download') || event.button !== 0) { return; }
+				const href = link.getAttribute('href');
+				if (!href || href.startsWith('#')) { return; }
+				const id = internalNoteID(link.href, window.location.href, notes);
+				if (id === null) { return; }
+				event.preventDefault();
+				event.stopImmediatePropagation();
+				navigate(`notes?id=${encodeURIComponent(id)}`, true, true).catch(fail);
+			}, true);
 			if (views) { state.notebookEditor.setNotebookViews(views.editor, views.preview); }
 			else if (newNote) { state.notebookEditor.setNotebookViews(true, false); }
 			pane.id = state.post_id;
@@ -321,9 +345,9 @@ export function initNotebook() {
 			title.textContent = post.title || '未命名笔记';
 			button.title = title.textContent;
 			articleIcon.querySelector('svg').replaceWith(icon(articleIconName(post)));
-			if (!notes.some(note => String(note.id) === String(post.id))) { notes.unshift({ ...post }); render(); }
+			if (post.type === 'post' && !notes.some(note => String(note.id) === String(post.id))) { notes.unshift({ ...post }); render(); }
 			if (selected === pane) { selectPane(pane, push); }
-			resolve();
+			resolve(true);
 		}, { once: true }));
 		button.addEventListener('click', () => selectPane(pane));
 		button.addEventListener('dblclick', () => pinPane(pane));
@@ -622,6 +646,12 @@ export function initNotebook() {
 	});
 	if (window.webkit?.messageHandlers?.notebook) {
 		window.TaoBlogNotebook = {
+			async openArticle(href) {
+				const id = internalNoteID(href, window.location.href, notes);
+				if (id === null) { return false; }
+				await navigate(`notes?id=${encodeURIComponent(id)}`, true, true);
+				return true;
+			},
 			async flush() {
 				await navigationQueue;
 				saveWorkspace();
@@ -656,11 +686,16 @@ export function initNotebook() {
 			if (nativeWorkspace && workspace?.version === 1 && Array.isArray(workspace.tabs)) {
 				const seen = new Set();
 				for (const tab of workspace.tabs) {
-					if (!Number.isSafeInteger(tab.id) || seen.has(tab.id) || !notes.some(note => Number(note.id) === tab.id)) { continue; }
+					if (!Number.isSafeInteger(tab.id) || tab.id <= 0 || seen.has(tab.id)) { continue; }
 					seen.add(tab.id);
 					const views = { editor: !!tab.editor, preview: !!tab.preview || !tab.editor };
 					await navigate(`notes?id=${tab.id}`, false, true, views);
-					await panes.at(-1)?.ready;
+					const restored = panes.at(-1);
+					if (restored && !await restored.ready) {
+						panes.splice(panes.indexOf(restored), 1);
+						restored.frame.remove();
+						restored.tab.remove();
+					}
 				}
 				selectPane(panes.find(pane => Number(pane.id) === workspace.selected) || panes.at(-1) || null, false);
 				const url = new URL('notes', window.location.href);

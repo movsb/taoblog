@@ -192,3 +192,28 @@ test('notebook requires at least one visible editing or preview pane', () => {
 	assert.equal(ui._editorContainer.style.display, '');
 	assert.equal(preview, false);
 });
+
+test('preview-only notebook renders all media and restores editor preferences', async () => {
+	const ui = notebook();
+	const inputs = ['video', 'iframe', 'mxl'].map(kind => ({ dataset: { previewRender: kind }, checked: false, disabled: false }));
+	ui._form.querySelectorAll = () => inputs;
+	ui._previewRendering = { render_video: false, render_iframe: true, render_mxl: false };
+	ui._editorContainer = { style: {} };
+	Object.defineProperty(ui, 'checkBoxTogglePreview', { value: { checked: true } });
+	ui.showPreview = () => {};
+	ui.setPreview = () => {};
+	let options;
+	globalThis.PostManagementAPI = { previewPost: async (...args) => {
+		options = args[6];
+		return { html: '' };
+	} };
+	ui.setNotebookViews(false, true);
+	assert.ok(inputs.every(input => input.disabled && input.checked));
+	await ui.updatePreview(ui.source);
+	assert.deepEqual(options, { render_video: true, render_iframe: true, render_mxl: true });
+	ui.setNotebookViews(true, true);
+	assert.ok(inputs.every(input => !input.disabled));
+	assert.deepEqual(inputs.map(input => input.checked), [false, true, false]);
+	await ui.updatePreview(ui.source);
+	assert.deepEqual(options, ui._previewRendering);
+});

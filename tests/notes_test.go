@@ -38,7 +38,7 @@ func TestNotes(t *testing.T) {
 	post := utils.Must1(r.client.Blog.CreatePost(r.user1, &proto.Post{Type: "post", Status: "private", Source: "# Private note"}))
 	draft := utils.Must1(r.client.Blog.CreateUntitledPost(r.user1, &proto.CreateUntitledPostRequest{Type: "markdown"})).Post
 	page := utils.Must1(r.client.Blog.CreatePost(r.user1, &proto.Post{Type: "page", Slug: "test-page", Source: "# Page"}))
-	utils.Must1(r.client.Blog.CreatePost(r.user1, &proto.Post{Type: "tweet", Source: "Tweet"}))
+	tweet := utils.Must1(r.client.Blog.CreatePost(r.user1, &proto.Post{Type: "tweet", Source: "Tweet"}))
 	other := utils.Must1(r.client.Blog.CreatePost(r.user2, &proto.Post{Type: "post", Status: "public", Source: "# Someone else's note"}))
 	all := utils.Must1(r.client.Blog.ListPosts(r.user1, &proto.ListPostsRequest{Ownership: proto.Ownership_OwnershipMineAll, Kinds: []string{"post"}}))
 	if len(all.Posts) != 2 {
@@ -67,6 +67,8 @@ func TestNotes(t *testing.T) {
 		}
 	}
 	pane := get(fmt.Sprintf("admin/notes?id=%d&pane=1", draft.Id), r.user1ID, http.StatusOK)
+	get(fmt.Sprintf("admin/notes?id=%d&pane=1", tweet.Id), r.user1ID, http.StatusOK)
+	get(fmt.Sprintf("admin/notes?id=%d", tweet.Id), r.user1ID, http.StatusForbidden)
 	if strings.Contains(pane, `id="notes-sidebar"`) || !strings.Contains(strings.ReplaceAll(pane, " ", ""), "TaoBlog.notebookPane=true;") || !strings.Contains(pane, "Autosaved note") {
 		t.Fatal("editor pane must render independently without sidebar")
 	}

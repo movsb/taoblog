@@ -605,7 +605,7 @@ func (a *Admin) getEditorPage(w http.ResponseWriter, r *http.Request, notebook b
 			utils.HTTPError(w, 404)
 			return
 		}
-		if rsp.UserId != int32(ac.User.ID) || (notebook && rsp.Type != `post`) {
+		if rsp.UserId != int32(ac.User.ID) || (notebook && rsp.Type != `post` && !(pane && rsp.Type == `tweet`)) {
 			utils.HTTPError(w, 403)
 			return
 		}

@@ -181,7 +181,7 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 		return true
 	}
 
-	func saveBeforeLeaving(_ completion: @escaping (Bool) -> Void) {
+	func saveBeforeLeaving(allowDiscard: Bool = true, _ completion: @escaping (Bool) -> Void) {
 		guard !saving else { completion(false); return }
 		guard site != nil, webView.url.map({ site!.contains($0) }) == true else { completion(true); return }
 		saving = true
@@ -196,8 +196,18 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 			self.saving = false
 			if case .success(let value) = result, value as? Bool == true { completion(true) }
 			else {
-				self.showError("笔记尚未保存。请确认输入法内容后重试；如果仍无法保存，请检查本地服务和磁盘空间。窗口会保持打开。")
-				completion(false)
+				guard allowDiscard, let window = self.window else {
+					self.showError("笔记保存失败，请重试。")
+					completion(false)
+					return
+				}
+				let alert = NSAlert()
+				alert.alertStyle = .warning
+				alert.messageText = "笔记保存失败，是否不保存并继续？"
+				alert.informativeText = "未保存的修改将丢失。"
+				alert.addButton(withTitle: "取消")
+				alert.addButton(withTitle: "不保存并继续")
+				alert.beginSheetModal(for: window) { completion($0 == .alertSecondButtonReturn) }
 			}
 		}
 	}
@@ -207,7 +217,7 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 		return false
 	}
 
-	@objc func save(_ sender: Any?) { saveBeforeLeaving { _ in } }
+	@objc func save(_ sender: Any?) { saveBeforeLeaving(allowDiscard: false) { _ in } }
 	@objc func newNote(_ sender: Any?) { if notebook == nil { onCreateNotebook?() } else { command("new") } }
 	@objc func closeTab(_ sender: Any?) {
 		if webView.url?.path == "/admin/notes" { command("close") }
@@ -292,7 +302,21 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 			decisionHandler(.cancel)
 			return
 		}
-		if action.targetFrame?.isMainFrame != true { decisionHandler(.allow); return }
+		// 文章编辑器也在 iframe 中，外链点击必须先于子框架放行规则处理。
+		if action.navigationType == .linkActivated, site?.contains(url) != true {
+			openExternal(url)
+			decisionHandler(.cancel)
+			return
+		}
+		if action.targetFrame?.isMainFrame != true {
+			if action.navigationType == .linkActivated, site?.contains(url) == true {
+				webView.callAsyncJavaScript("return await window.TaoBlogNotebook?.openArticle(href) ?? false;", arguments: ["href": url.absoluteString], in: nil, in: .page) { result in
+					if case .success(let value) = result, value as? Bool == true { decisionHandler(.cancel) }
+					else { decisionHandler(.allow) }
+				}
+			} else { decisionHandler(.allow) }
+			return
+		}
 		guard site?.contains(url) == true else {
 			if action.navigationType == .linkActivated { openExternal(url) }
 			decisionHandler(.cancel)
