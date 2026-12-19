@@ -6,7 +6,18 @@ TaoBlog.contentInitializers.push(root => {
 	TaoBlog.contentNodes(root, '.entry video[data-thumb-hash]:not(.static)', 'thumbnails').forEach(video => {
 		if (!video.getAttribute('poster')?.trim()) {
 			const bytes = Uint8Array.fromBase64(video.dataset.thumbHash);
-			video.poster = thumbHashToDataURL(bytes);
+			const poster = thumbHashToDataURL(bytes);
+			video.poster = poster;
+			const removePoster = () => {
+				if (video.getAttribute('poster') === poster) {
+					video.removeAttribute('poster');
+				}
+			};
+			if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+				removePoster();
+			} else {
+				video.addEventListener('loadeddata', removePoster, {once: true});
+			}
 		}
 		video.removeAttribute('data-thumb-hash');
 	});
