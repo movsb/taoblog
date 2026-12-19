@@ -18,6 +18,7 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 	private var titleObservation: NSKeyValueObservation?
 	private var saving = false
 	private var messageView: NSView?
+	private var messageDismissal: DispatchWorkItem?
 	private var downloads: [WKDownload] = []
 	private var downloadPaths: [ObjectIdentifier: (temporary: URL, destination: URL)] = [:]
 
@@ -95,6 +96,7 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 		saveBeforeLeaving { [weak self] allowed in
 			guard let self else { return }
 			guard allowed else { self.opening = false; return }
+			self.cancelMessageDismissal()
 			self.webView.isHidden = true
 			self.stopLocalServer { [self] in
 				self.site = nil
@@ -250,6 +252,7 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 	}
 
 	func windowWillClose(_ notification: Notification) {
+		cancelMessageDismissal()
 		if let monitor = mouseMonitor { NSEvent.removeMonitor(monitor); mouseMonitor = nil }
 		titleObservation?.invalidate()
 		webView.configuration.userContentController.removeScriptMessageHandler(forName: "notebook")
@@ -344,13 +347,23 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 	}
 
 	func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+		cancelMessageDismissal()
 		dragRegions = []
 		dragExclusions = []
 	}
 	func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-		guard notebook != nil else { return }
-		messageView?.removeFromSuperview()
-		messageView = nil
+		// didFinish 后保留加载图标 0.5 秒，为页面显示留出缓冲，避免切换时闪白。
+		// 新导航、新提示或窗口关闭时取消旧任务，避免误隐藏后续提示。
+		guard notebook != nil, let message = messageView else { return }
+		cancelMessageDismissal()
+		let dismissal = DispatchWorkItem { [weak self, weak message] in
+			guard let self, let message, self.messageView === message else { return }
+			message.removeFromSuperview()
+			self.messageView = nil
+			self.messageDismissal = nil
+		}
+		messageDismissal = dismissal
+		DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(500), execute: dismissal)
 	}
 	func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { navigationFailed(error) }
 	func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { navigationFailed(error) }
@@ -441,7 +454,13 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 		alert.beginSheetModal(for: window)
 	}
 
+	private func cancelMessageDismissal() {
+		messageDismissal?.cancel()
+		messageDismissal = nil
+	}
+
 	private func showMessage(_ title: String, detail: String, busy: Bool = false) {
+		cancelMessageDismissal()
 		guard let host = window?.contentView else { return }
 		messageView?.removeFromSuperview()
 		let backdrop = NSVisualEffectView()
