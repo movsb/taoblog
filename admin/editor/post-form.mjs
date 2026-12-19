@@ -315,15 +315,14 @@ export class PostFormUI {
 
 		const showPreview = TaoBlog.notebook || localStorage.getItem('editor-config-show-preview') != '0';
 		this.checkBoxTogglePreview.checked = showPreview;
-		this.showPreview(showPreview);
 		if (TaoBlog.notebook) { this.setNotebookViews(false, true); }
+		else { this.showPreview(showPreview); }
 
 		const setWrap = localStorage.getItem('editor-config-wrap') != '0';
 		this.checkBoxWrap.checked = setWrap;
 		this.setWrap(setWrap);
 
 		this.sourceChanged(this._handleSourceChanged);
-		setTimeout(() => this.updatePreview(this.source), 0);
 
 		this._refreshFileList();
 
@@ -924,6 +923,7 @@ export class PostFormUI {
 
 	setNotebookViews(editor, preview) {
 		if (!editor && !preview) { return false; }
+		if (this._notebookViews?.editor === editor && this._notebookViews?.preview === preview) { return true; }
 		this._notebookViews = { editor, preview };
 		for (const input of this._form?.querySelectorAll?.('[data-preview-render]') || []) {
 			input.disabled = !editor;

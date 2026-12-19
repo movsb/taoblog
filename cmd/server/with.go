@@ -11,6 +11,11 @@ import (
 
 type With func(s *Server)
 
+// 本地笔记本始终从本机读取附件，不查询外部加速地址。
+func WithLocalFilesOnly() With {
+	return func(s *Server) { s.localFilesOnly = true }
+}
+
 // 禁用 HTTP 访问日志。
 func WithoutAccessLog() With {
 	return func(s *Server) { s.disableAccessLog = true }

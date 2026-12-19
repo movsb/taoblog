@@ -51,6 +51,9 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 		])
 		webView.navigationDelegate = self
 		webView.uiDelegate = self
+		if #available(macOS 13.3, *) {
+			webView.isInspectable = true
+		}
 		webView.allowsBackForwardNavigationGestures = false
 		webView.configuration.userContentController.add(self, name: "notebook")
 		if let resource = Bundle.main.url(forResource: "Bridge", withExtension: "js") ?? Bundle.module.url(forResource: "Bridge", withExtension: "js"), let source = try? String(contentsOf: resource, encoding: .utf8) {

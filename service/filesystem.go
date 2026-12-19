@@ -256,7 +256,7 @@ func (s *Service) ServeFile(w http.ResponseWriter, r *http.Request, postID int64
 
 	pfs := s.postDataFS.ForPost(int(postID))
 
-	if !localOnly {
+	if !localOnly && !s.localFilesOnly {
 		if cache := s.getFasterFileURL(r, pfs, p, file); cache != nil && cache.Get != `` {
 			w.Header().Add(`Cache-Control`, `no-store`)
 			if !cache.Encrypted {

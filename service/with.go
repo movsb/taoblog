@@ -13,6 +13,10 @@ import (
 
 type With func(s *Service)
 
+func WithLocalFilesOnly() With {
+	return func(s *Service) { s.localFilesOnly = true }
+}
+
 // 用于指定文章的附件存储。
 func WithPostDataFileSystem(fsys *storage.SQLite) With {
 	return func(s *Service) {

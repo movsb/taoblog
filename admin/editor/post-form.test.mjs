@@ -182,10 +182,13 @@ test('notebook requires at least one visible editing or preview pane', () => {
 	ui._editorContainer = { style: {} };
 	Object.defineProperty(ui, 'checkBoxTogglePreview', { value: { checked: true } });
 	let preview;
-	ui.showPreview = value => { preview = value; };
+	let previews = 0;
+	ui.showPreview = value => { preview = value; previews++; };
 	assert.equal(ui.setNotebookViews(false, true), true);
 	assert.equal(ui._editorContainer.style.display, 'none');
 	assert.equal(preview, true);
+	assert.equal(ui.setNotebookViews(false, true), true);
+	assert.equal(previews, 1);
 	assert.equal(ui.setNotebookViews(false, false), false);
 	assert.deepEqual(ui._notebookViews, { editor: false, preview: true });
 	assert.equal(ui.setNotebookViews(true, false), true);

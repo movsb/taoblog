@@ -106,10 +106,16 @@ func run(input io.Reader, output io.Writer) error {
 		server.WithHTTPListener(listener),
 		server.WithoutFileCache(),
 		server.WithoutAccessLog(),
+		server.WithLocalFilesOnly(),
 		server.WithConfigOverride(func(config *config.Config) bool {
 			// 本机地址由每次启动分配，不能被数据库里的站点设置覆盖。
 			config.Site.Home = origin + "/"
 			config.Site.Name = filepath.Base(directory)
+			// 复用网站数据库时，不启动其中配置的云存储同步。
+			config.Site.Sync.R2.Enabled = false
+			config.Site.Sync.COS.Enabled = false
+			config.Site.Sync.Aliyun.Enabled = false
+			config.Site.Sync.Minio.Enabled = false
 			return true
 		}),
 		server.WithHTTPHandler(func(next http.Handler) http.Handler {

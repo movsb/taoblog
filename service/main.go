@@ -79,8 +79,9 @@ type Service struct {
 	runtime *runtime_config.Runtime
 
 	// TODO 包装并鉴权。
-	postDataFS  *WrappedPostFilesFileSystem
-	mainStorage *storage.SQLite
+	postDataFS     *WrappedPostFilesFileSystem
+	mainStorage    *storage.SQLite
+	localFilesOnly bool
 
 	// 动态管理的静态文件。
 	userRoots *roots.Root

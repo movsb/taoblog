@@ -77,6 +77,7 @@ type Server struct {
 
 	httpHandler      func(http.Handler) http.Handler
 	disableAccessLog bool
+	localFilesOnly   bool
 
 	grpcAddr string
 
@@ -492,6 +493,9 @@ func (s *Server) createMainServices(
 				AccessTokenSecret: config.AccessTokenSecret,
 			}
 		}, filesStore)),
+	}
+	if s.localFilesOnly {
+		serviceOptions = append(serviceOptions, service.WithLocalFilesOnly())
 	}
 
 	s.main = service.New(ctx, sr, cfg, db, rc, mux, s.Auth(), serviceOptions...)

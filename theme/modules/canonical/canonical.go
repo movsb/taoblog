@@ -96,7 +96,7 @@ func (c *Canonical) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 			// 如果是编辑器页面，暂时不处理文件加速服务。
 			// 因为：编辑频繁，可以避免缓存问题。
 			// NOTE: 简单判断一下就行，不需要非常严谨。
-			if strings.Contains(req.Referer(), `/admin/editor`) {
+			if strings.Contains(req.Referer(), `/admin/editor`) || strings.Contains(req.Referer(), `/admin/notes`) {
 				localOnly = true
 			}
 
