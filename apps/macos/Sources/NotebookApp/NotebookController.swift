@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import QuartzCore
 
 @MainActor
 final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItemValidation, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate {
@@ -451,6 +452,29 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 		buttons.spacing = 8
 		buttons.isHidden = busy
 		let stack = NSStackView(views: [heading, description, buttons])
+		if busy {
+			for view in stack.arrangedSubviews { stack.removeArrangedSubview(view); view.removeFromSuperview() }
+			let logo = NSImageView()
+			logo.image = Bundle.main.url(forResource: "AppIcon", withExtension: "icns").flatMap { NSImage(contentsOf: $0) }
+				?? NSImage(systemSymbolName: "book.closed", accessibilityDescription: nil)
+			logo.imageScaling = .scaleProportionallyUpOrDown
+			logo.setAccessibilityLabel("正在打开笔记本")
+			logo.translatesAutoresizingMaskIntoConstraints = false
+			logo.wantsLayer = true
+			logo.layer?.opacity = 0.3
+			NSLayoutConstraint.activate([logo.widthAnchor.constraint(equalToConstant: 112), logo.heightAnchor.constraint(equalToConstant: 112)])
+			stack.addArrangedSubview(logo)
+			if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+				let breathing = CABasicAnimation(keyPath: "opacity")
+				breathing.fromValue = 0.15
+				breathing.toValue = 0.4
+				breathing.duration = 1.4
+				breathing.autoreverses = true
+				breathing.repeatCount = .infinity
+				breathing.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+				logo.layer?.add(breathing, forKey: "notebook-opening")
+			}
+		}
 		stack.orientation = .vertical
 		stack.spacing = 16
 		stack.translatesAutoresizingMaskIntoConstraints = false

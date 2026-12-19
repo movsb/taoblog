@@ -59,6 +59,7 @@ export function initNotebook() {
 	let composingSearch = false;
 	let searchQuery = search.value.trim().toLocaleLowerCase();
 	const panes = [];
+	let recentPanes = [];
 	let selected = null;
 	const nativeWorkspace = window.webkit?.messageHandlers?.notebook;
 	let restoringWorkspace = true;
@@ -222,6 +223,7 @@ export function initNotebook() {
 		}
 	}
 	function selectPane(pane, push = true) {
+		if (pane) { recentPanes = [pane, ...recentPanes.filter(item => item !== pane && panes.includes(item))]; }
 		if (selected !== pane) {
 			for (const item of panes) {
 				const settings = item.frame.contentDocument?.getElementById('editor-settings');
@@ -266,9 +268,10 @@ export function initNotebook() {
 		panes.splice(index, 1);
 		pane.frame.remove();
 		pane.tab.remove();
+		recentPanes = recentPanes.filter(item => item !== pane && panes.includes(item));
 		saveWorkspace();
 		if (selected === pane) {
-			selectPane(panes[Math.min(index, panes.length - 1)] || null);
+			selectPane(recentPanes[0] || panes[Math.min(index, panes.length - 1)] || null);
 			if (!selected) { history.pushState(null, '', new URL('notes', window.location.href)); }
 		}
 	}
