@@ -61,7 +61,7 @@ func TestNotes(t *testing.T) {
 	draft.Modified = current.Modified
 
 	notebook := get(fmt.Sprintf("admin/notes?id=%d", draft.Id), r.user1ID, http.StatusOK)
-	for _, text := range []string{"笔记本", "notes-sidebar", "Private note", "Autosaved note", "notes-new-category"} {
+	for _, text := range []string{"笔记本", "notes-sidebar", "Private note", "Autosaved note", `id="notes-edit-categories"`, `aria-label="分类管理"`, `id="notes-sort"`} {
 		if !strings.Contains(notebook, text) {
 			t.Fatalf("notebook missing %q", text)
 		}
