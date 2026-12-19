@@ -11,16 +11,21 @@ TaoBlog.contentInitializers.push(root => {
 			if (event.isIntersecting) {
 				observer.unobserve(video);
 
-				if (video.preload == 'none') {
-					video.preload = 'metadata';
+				// play() 已经开始（包括等待数据时）或首帧已就绪，不再干预。
+				if (!video.paused || video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+					return;
 				}
 
-				// 有可能实况照片那边已经主动play过了，再次load会导致异常并abort之前的play
-				if(video.networkState == HTMLMediaElement.NETWORK_EMPTY) {
+				// 保持 auto，避免 loadeddata 后降回 metadata 又丢弃首帧。
+				video.preload = 'auto';
+
+				// 部分浏览器在 IDLE 时仅修改 preload 不会继续加载首帧。
+				// 再次确认未开始播放，避免中断实况照片等待中的 play()。
+				if (video.paused && video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA &&
+					(video.networkState === HTMLMediaElement.NETWORK_EMPTY ||
+						video.networkState === HTMLMediaElement.NETWORK_IDLE)) {
 					video.load();
 				}
-
-				console.log('进入视野：', video);
 			}
 		});
 	});
