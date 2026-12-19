@@ -15,7 +15,6 @@ require (
 	github.com/blugelabs/bluge v0.1.9
 	github.com/dghubble/oauth1 v0.7.3
 	github.com/dhowden/tag v0.0.0-20240417053706-3d75831295e8
-	github.com/fswatcher/fswatcher v0.1.0
 	github.com/gen2brain/avif v0.4.4
 	github.com/gen2brain/demux v0.1.2
 	github.com/gen2brain/gav1d v0.2.7
@@ -53,6 +52,7 @@ require (
 	go.n16f.net/thumbhash v1.1.0
 	golang.org/x/image v0.44.0
 	golang.org/x/net v0.63.0
+	golang.org/x/sys v0.50.0
 	google.golang.org/genproto/googleapis/api v0.0.0-20261026165753-2ffab32bce7e
 	google.golang.org/grpc v1.84.0
 	google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.2.0
@@ -133,7 +133,6 @@ require (
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/time v0.4.0 // indirect
 	google.golang.org/genproto v0.0.0-20231106174013-bbf56f31fb17 // indirect
