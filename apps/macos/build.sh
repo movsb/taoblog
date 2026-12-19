@@ -17,6 +17,8 @@ cp Info.plist "$notebook_app/Contents/"
 rm -rf "$notebook_app/Contents/MacOS/TaoBlogNotebook_NotebookApp.bundle"
 cp Sources/NotebookApp/Resources/Bridge.js "$notebook_app/Contents/Resources/"
 cp Assets/AppIcon.icns "$notebook_app/Contents/Resources/"
+# 自定义图标必须在签名后重建，不能保留上次构建的 Icon\r 资源文件。
+rm -f "$notebook_app/Icon"$'\r'
 codesign --force --sign - "$notebook_app/Contents/MacOS/NotebookServer"
 xattr -cr "$notebook_app"
 codesign --force --sign - "$notebook_app"
