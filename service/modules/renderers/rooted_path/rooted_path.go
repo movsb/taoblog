@@ -2,6 +2,7 @@ package rooted_path
 
 import (
 	"log"
+	"strings"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/movsb/taoblog/service/modules/renderers/gold_utils"
@@ -44,6 +45,10 @@ func (m *_RootedPaths) TransformHtml(doc *goquery.Document) error {
 		}
 		attrValue := s.AttrOr(attrName, ``)
 		if attrValue == `` {
+			return
+		}
+		// 页内锚点不是文章附件，不应按附件基准路径补上文章编号。
+		if attrName == `href` && strings.HasPrefix(attrValue, `#`) {
 			return
 		}
 		ru, err := m.web.Resolve(attrValue, true)

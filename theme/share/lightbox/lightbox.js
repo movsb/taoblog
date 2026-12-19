@@ -3,6 +3,7 @@ class LightBox {
 	 * @param {Array<HTMLImageElement|HTMLPictureElement|HTMLDivElement>} objects 
 	 */
 	constructor(objects) {
+		this._events = new AbortController();
 		const div = document.createElement('div');
 		div.innerHTML = `<div id="lightbox"></div>`;
 		/** @type {HTMLDivElement} */
@@ -20,7 +21,8 @@ class LightBox {
 				this._placeLivePhotos();
 				resizeDebouncer = null;
 			}, 500);
-		});
+		}, { signal: this._events.signal });
+		this._cancelResize = () => clearTimeout(resizeDebouncer);
 		this._placeLivePhotos();
 
 		this._keydownHandlerBound = this._keydownHandler.bind(this);
@@ -37,6 +39,13 @@ class LightBox {
 				this._prevViewingLivePhoto = live;
 			}
 		});
+	}
+
+	destroy() {
+		this.hide();
+		this._events.abort();
+		this._cancelResize();
+		this.root.remove();
 	}
 
 	/**
@@ -98,14 +107,14 @@ class LightBox {
 			this.view(index, clone);
 			e.preventDefault();
 			e.stopPropagation();
-		});
+		}, { signal: this._events.signal });
 
 		// 克隆后的可点击对象。
 		clone.addEventListener('click', (e) => {
 			this.hide();
 			e.preventDefault();
 			e.stopPropagation();
-		});
+		}, { signal: this._events.signal });
 
 		// 保存一下原始的图片，因为原始图片可能需要解密，但不想再解密一遍。
 		clone._original = obj;
@@ -168,7 +177,7 @@ class LightBox {
 			console.log('播放');
 		}
 
-		document.addEventListener('keydown', this._keydownHandlerBound);
+		document.addEventListener('keydown', this._keydownHandlerBound, { signal: this._events.signal });
 	}
 	hide() {
 		this.root.style.display = 'none';
@@ -231,11 +240,11 @@ class LightBox {
 	}
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+TaoBlog.contentInitializers.push(root => {
 	// 取页面上所有的主体可预览对象列表。
 	// 指：单张的图片、实况照片、<picture> 元素等。
 	/** @type {HTMLImageElement[]} */
-	let images = document.querySelectorAll('.entry img:not(.static)');
+	let images = root.querySelectorAll('.entry img:not(.static)');
 	let objects = Array.from(images).map(img => {
 		const picture = img.closest('picture');
 		if(picture) return picture;
@@ -243,5 +252,8 @@ document.addEventListener('DOMContentLoaded', () => {
 		if(livePhoto) return livePhoto;
 		return img;
 	});
-	window.TaoBlog.lightBox = new LightBox(objects);
-}, {once: true});
+	window.TaoBlog.lightBox?.destroy();
+	const lightBox = new LightBox(objects);
+	window.TaoBlog.lightBox = lightBox;
+	return () => lightBox.destroy();
+});

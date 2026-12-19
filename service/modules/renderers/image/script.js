@@ -2,11 +2,11 @@
 //
 // 对于移动设备，模糊效果在点击图片时移除，
 // 然后在指定时间后设置回来。
-document.addEventListener(`DOMContentLoaded`, () => {
+TaoBlog.contentInitializers.push(root => {
 	const isMobileDevice = 'ontouchstart' in window || /iPhone|iPad|Android|XiaoMi/.test(navigator.userAgent);
 	if (!isMobileDevice) { return; }
 
-	const images = document.querySelectorAll('img.blur');
+	const images = TaoBlog.contentNodes(root, 'img.blur', 'blur-images');
 	images.forEach(img => {
 		img.addEventListener('click', (e) => {
 			if (!img.classList.contains('blur')) {
@@ -23,4 +23,4 @@ document.addEventListener(`DOMContentLoaded`, () => {
 			}, 3000);
 		}, { capture: true });
 	});
-}, {once: true});
+});

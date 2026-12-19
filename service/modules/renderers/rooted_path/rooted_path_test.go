@@ -30,7 +30,7 @@ func TestRender(t *testing.T) {
 		{
 			Base:     `https://blog.twofei.com/123/`,
 			Markdown: `[本页章节](#section)`,
-			HTML:     `<p><a href="/123/#section">本页章节</a></p>`,
+			HTML:     `<p><a href="#section">本页章节</a></p>`,
 		},
 		{
 			Base:     `https://blog.twofei.com/123/`,

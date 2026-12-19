@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', ()=>{
+TaoBlog.contentInitializers.push(root => {
 	/**
 	 * 
 	 * @param {HTMLAnchorElement} a
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
 		return div;
 	};
 	/** @type {HTMLAnchorElement[]} */
-	const refs = document.querySelectorAll('a.footnote-ref');
+	const refs = TaoBlog.contentNodes(root, 'a.footnote-ref', 'footnotes');
 	refs.forEach(r => {
 		/** @type {HTMLDivElement|null} */
 		let elem = null;
@@ -77,4 +77,4 @@ document.addEventListener('DOMContentLoaded', ()=>{
 			}, 500);
 		});
 	});
-}, {once:true});
+});

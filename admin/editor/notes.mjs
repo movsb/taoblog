@@ -337,9 +337,10 @@ export function initNotebook() {
 				if (!href || href.startsWith('#')) { return; }
 				const id = internalNoteID(link.href, window.location.href, notes);
 				if (id === null) { return; }
+				if (new URL(link.href).hash && String(id) === String(pane.id)) { return; }
 				event.preventDefault();
 				event.stopImmediatePropagation();
-				navigate(`notes?id=${encodeURIComponent(id)}`, true, true).catch(fail);
+				openLinkedArticle(id).catch(fail);
 			}, true);
 			if (views) { state.notebookEditor.setNotebookViews(views.editor, views.preview); }
 			else if (newNote) { state.notebookEditor.setNotebookViews(true, false); }
@@ -383,6 +384,16 @@ export function initNotebook() {
 		link.dataset.noteNavigation = '';
 		if (selected && String(note.id) === String(selected.id)) { link.setAttribute('aria-current', 'page'); }
 		return link;
+	}
+
+	async function openLinkedArticle(id) {
+		await navigate(`notes?id=${encodeURIComponent(id)}`, true, true);
+		const pane = panes.find(item => String(item.id) === String(id));
+		await pane?.ready;
+		if (paneEditor(pane)) {
+			paneEditor(pane).setNotebookViews(false, true);
+			selectPane(pane);
+		}
 	}
 
 	function render() {
@@ -652,7 +663,8 @@ export function initNotebook() {
 			async openArticle(href) {
 				const id = internalNoteID(href, window.location.href, notes);
 				if (id === null) { return false; }
-				await navigate(`notes?id=${encodeURIComponent(id)}`, true, true);
+				if (new URL(href, window.location.href).hash && String(id) === String(selected?.id)) { return false; }
+				await openLinkedArticle(id);
 				return true;
 			},
 			async flush() {

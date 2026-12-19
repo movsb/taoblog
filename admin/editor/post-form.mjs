@@ -838,12 +838,14 @@ export class PostFormUI {
 		this.elemSource.value = v;
 	}
 	setPreview(v, ok)  {
+		TaoBlog.disposeContent?.(this.elemPreviewContainer);
 		if (!ok) {
 			this.elemPreviewContainer.innerText = v;
 			this.elemPreviewContainer.style.whiteSpace = 'pre';
 		} else {
 			this.elemPreviewContainer.innerHTML = v;
 			this.elemPreviewContainer.style.whiteSpace = '';
+			TaoBlog.initializeContent?.(this.elemPreviewContainer);
 		}
 	}
 	setDiff(v)  {

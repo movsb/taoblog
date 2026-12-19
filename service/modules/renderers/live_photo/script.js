@@ -91,6 +91,6 @@ const livePhotoBindEvents = (livePhoto, eventElement) => {
 	});
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-	document.querySelectorAll('.live-photo:not(.clone)').forEach(p => livePhotoBindEvents(p));
-}, {once: true});
+TaoBlog.contentInitializers.push(root => {
+	TaoBlog.contentNodes(root, '.live-photo:not(.clone)', 'live-photos').forEach(p => livePhotoBindEvents(p));
+});

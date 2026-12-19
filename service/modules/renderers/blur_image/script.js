@@ -2,8 +2,8 @@
  * @import { thumbHashToDataURL } from "./thumbhash/thumbhash";
  */
 
-document.addEventListener('DOMContentLoaded', ()=>{
-	document.querySelectorAll('.entry video[data-thumb-hash]:not(.static)').forEach(video => {
+TaoBlog.contentInitializers.push(root => {
+	TaoBlog.contentNodes(root, '.entry video[data-thumb-hash]:not(.static)', 'thumbnails').forEach(video => {
 		if (!video.getAttribute('poster')?.trim()) {
 			const bytes = Uint8Array.fromBase64(video.dataset.thumbHash);
 			video.poster = thumbHashToDataURL(bytes);
@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
 	});
 
 	/** @type {NodeListOf<HTMLImageElement>} */
-	const images = document.querySelectorAll('.entry img[data-thumb-hash]:not(.static)');
+	const images = TaoBlog.contentNodes(root, '.entry img[data-thumb-hash]:not(.static)', 'thumbnails');
 	images.forEach(async img => {
 		const removeHash = () => {
 			img.removeAttribute('data-thumb-hash');
@@ -35,4 +35,4 @@ document.addEventListener('DOMContentLoaded', ()=>{
 			removeHash();
 		});
 	});
-}, {once: true});
+});

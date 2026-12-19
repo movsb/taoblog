@@ -217,3 +217,16 @@ test('preview-only notebook renders all media and restores editor preferences', 
 	await ui.updatePreview(ui.source);
 	assert.deepEqual(options, ui._previewRendering);
 });
+
+test('preview inserts HTML before invoking registered content initializers', () => {
+	const ui = form();
+	const container = { style: {}, innerHTML: '', innerText: '' };
+	Object.defineProperty(ui, 'elemPreviewContainer', { value: container });
+	const events = [];
+	TaoBlog.disposeContent = root => { assert.equal(root, container); events.push('dispose'); };
+	TaoBlog.initializeContent = root => { assert.equal(root.innerHTML, '<p>Updated preview</p>'); events.push('initialize'); };
+	ui.setPreview('<p>Updated preview</p>', true);
+	assert.deepEqual(events, ['dispose', 'initialize']);
+	ui.setPreview('Render error', false);
+	assert.deepEqual(events, ['dispose', 'initialize', 'dispose']);
+});

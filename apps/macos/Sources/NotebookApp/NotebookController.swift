@@ -297,6 +297,13 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 
 	func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
 		guard let url = action.request.url else { decisionHandler(.cancel); return }
+		if url.fragment != nil, let source = action.sourceFrame.request.url,
+			var destination = URLComponents(url: url, resolvingAgainstBaseURL: false),
+			var original = URLComponents(url: source, resolvingAgainstBaseURL: false) {
+			destination.fragment = nil
+			original.fragment = nil
+			if destination == original { decisionHandler(.allow); return }
+		}
 		if notebook == nil && url.absoluteString == "about:blank" { decisionHandler(.allow); return }
 		if action.targetFrame == nil {
 			if action.navigationType == .linkActivated { openExternal(url) }

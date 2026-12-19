@@ -1,6 +1,6 @@
-document.addEventListener('DOMContentLoaded', ()=>{
+TaoBlog.contentInitializers.push(root => {
 	/** @type {HTMLDivElement[]} */
-	const tables = document.querySelectorAll('.table-wrapper');
+	const tables = TaoBlog.contentNodes(root, '.table-wrapper', 'tables');
 	tables.forEach(wrap => {
 		const table = wrap.querySelector('table');
 		if(table.clientWidth > wrap.clientWidth || table.clientHeight > wrap.clientHeight) {
@@ -33,4 +33,4 @@ document.addEventListener('DOMContentLoaded', ()=>{
 			wrap.insertAdjacentElement('afterbegin', toolbar);
 		}
 	});
-}, {once: true});
+});
