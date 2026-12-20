@@ -378,11 +378,11 @@ func (s *Scheduler) AddReminder(postID int, userID int, r *Reminder) error {
 
 // 根据文章编号删除提醒。
 func (s *Scheduler) DeleteRemindersByPostID(id int) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
 	s.cal.Remove(calKind, func(e *calendar.Event) bool {
 		return e.PostID == id
 	})
-	s.lock.Lock()
-	defer s.lock.Unlock()
 
 	s.daily = slices.DeleteFunc(s.daily, func(d _Daily) bool {
 		return d.postID == id

@@ -15,7 +15,7 @@ import (
 )
 
 func TestPreviewComment(t *testing.T) {
-	r := Serve(t.Context(), server.WithCreateFirstPost())
+	r := Serve(t.Context(), WithServerOptions(server.WithCreateFirstPost()))
 	rsp, err := r.client.Blog.PreviewComment(r.guest, &proto.PreviewCommentRequest{
 		Markdown: `<a>`,
 		PostId:   1,
@@ -28,7 +28,7 @@ func TestPreviewComment(t *testing.T) {
 const fakeEmailAddress = `fake@twofei.com`
 
 func TestCreateComment(t *testing.T) {
-	r := Serve(t.Context(), server.WithCreateFirstPost())
+	r := Serve(t.Context(), WithServerOptions(server.WithCreateFirstPost()))
 	rsp2, err := r.client.Blog.CreateComment(r.guest, &proto.Comment{
 		PostId:     1,
 		Author:     `昵称`,
@@ -42,7 +42,7 @@ func TestCreateComment(t *testing.T) {
 }
 
 func TestCreateCommentIdentity(t *testing.T) {
-	r := Serve(t.Context(), server.WithCreateFirstPost())
+	r := Serve(t.Context(), WithServerOptions(server.WithCreateFirstPost()))
 	u := utils.Must1(r.client.Users.CreateUser(r.admin, &proto.User{
 		Nickname: "账号昵称", Email: "account@example.com",
 	}))
@@ -153,10 +153,10 @@ func TestCreateCommentRequiresReadablePost(t *testing.T) {
 }
 
 func TestThrottler(t *testing.T) {
-	r := Serve(t.Context(),
+	r := Serve(t.Context(), WithServerOptions(
 		server.WithCreateFirstPost(),
 		server.WithRequestThrottler(throttler.New()),
-	)
+	))
 	r.server.TestEnableRequestThrottler(true)
 	defer r.server.TestEnableRequestThrottler(false)
 
@@ -190,7 +190,7 @@ func TestThrottler(t *testing.T) {
 
 // 评论的图片、链接的 scheme 不允许非法内容。
 func TestCommentInvalidLinkScheme(t *testing.T) {
-	r := Serve(t.Context(), server.WithCreateFirstPost())
+	r := Serve(t.Context(), WithServerOptions(server.WithCreateFirstPost()))
 	contents := []string{
 		`<javascript:alert(1);>`,
 		`[](javascript:alert)`,

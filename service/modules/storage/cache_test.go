@@ -155,3 +155,29 @@ func TestFileCacheAccessPersistsAcrossRestart(t *testing.T) {
 		t.Fatal("last access did not survive restart")
 	}
 }
+
+func TestFileCacheDeletePost(t *testing.T) {
+	fc := testFileCache(t)
+	for _, pid := range []int{101, 102} {
+		for _, digest := range []string{"original", "generated", "orphan"} {
+			if err := fc.Create(pid, digest, []byte("data")); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	for range 2 {
+		if err := fc.DeletePost(101); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, digest := range []string{"original", "generated", "orphan"} {
+		if _, err := fc.Open(101, digest, 4); !os.IsNotExist(err) {
+			t.Fatalf("deleted cache: %v", err)
+		}
+		file, err := fc.Open(102, digest, 4)
+		if err != nil {
+			t.Fatal(err)
+		}
+		file.Close()
+	}
+}

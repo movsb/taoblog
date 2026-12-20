@@ -29,8 +29,20 @@ type R struct {
 	user1Password    string
 }
 
+type With func(r *R, cfg *config.Config)
+
+func WithDatabases(posts, files, cache string) With {
+	return func(r *R, cfg *config.Config) {
+		cfg.Database = config.DatabaseConfig{Posts: posts, Files: files, Cache: cache}
+	}
+}
+
+func WithServerOptions(options ...server.With) With {
+	return func(r *R, cfg *config.Config) { r.server.AddOptions(options...) }
+}
+
 // 会在服务启动后快速返回。
-func Serve(ctx context.Context, options ...server.With) *R {
+func Serve(ctx context.Context, options ...With) *R {
 	// 测试环境应该不依赖本地系统。
 	version.ForceEnableDevMode = `0`
 
@@ -40,9 +52,10 @@ func Serve(ctx context.Context, options ...server.With) *R {
 	cfg.Database.Cache = "" // 使用内存
 	cfg.Server.HTTPListen = `localhost:0`
 
-	r := &R{}
-
-	r.server = server.NewServer(options...)
+	r := &R{server: server.NewServer()}
+	for _, option := range options {
+		option(r, cfg)
+	}
 	ready := make(chan struct{})
 	go r.server.Serve(ctx, true, cfg, ready)
 	<-ready

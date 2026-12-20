@@ -3,10 +3,12 @@ package e2e_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
@@ -20,6 +22,8 @@ import (
 	"github.com/movsb/taoblog/protocols/go/proto"
 	"github.com/movsb/taoblog/service/micros/auth/user"
 	"github.com/movsb/taoblog/service/models"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 )
 
@@ -341,7 +345,7 @@ func TestGetPost(t *testing.T) {
 func TestRSS(t *testing.T) {
 	fixed := time.FixedZone(`TEST`, 3600)
 
-	r := Serve(t.Context(), server.WithTimezone(fixed), server.WithRSS(true))
+	r := Serve(t.Context(), WithServerOptions(server.WithTimezone(fixed), server.WithRSS(true)))
 
 	create := func(user context.Context, p *proto.Post) *proto.Post {
 		return utils.Must1(r.client.Blog.CreatePost(user, p))
@@ -692,10 +696,10 @@ func TestUpdatePageToPostWithoutSlug(t *testing.T) {
 }
 
 func TestCreatePostThrottler(t *testing.T) {
-	r := Serve(t.Context(),
+	r := Serve(t.Context(), WithServerOptions(
 		server.WithCreateFirstPost(),
 		server.WithRequestThrottler(throttler.New()),
-	)
+	))
 	r.server.TestEnableRequestThrottler(true)
 	defer r.server.TestEnableRequestThrottler(false)
 
@@ -730,5 +734,106 @@ func TestCreatePostThrottler(t *testing.T) {
 		}
 		count++
 		_ = rsp
+	}
+}
+
+func serveDeleteTest(t *testing.T) (*R, *sql.DB, *sql.DB) {
+	t.Helper()
+	postsPath := filepath.Join(t.TempDir(), "posts.db")
+	filesPath := filepath.Join(t.TempDir(), "files.db")
+	r := Serve(t.Context(), WithDatabases(postsPath, filesPath, ""))
+	posts := utils.Must1(sql.Open("sqlite3", postsPath))
+	files := utils.Must1(sql.Open("sqlite3", filesPath))
+	t.Cleanup(func() { posts.Close(); files.Close() })
+	return r, posts, files
+}
+
+func expectPostRows(t *testing.T, db *sql.DB, table, column string, id int64, want int) {
+	t.Helper()
+	var count int
+	if err := db.QueryRow(`SELECT count(*) FROM `+table+` WHERE `+column+`=?`, id).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != want {
+		t.Errorf("%s for post %d: got %d rows, want %d", table, id, count, want)
+	}
+}
+
+func TestDeletePostResources(t *testing.T) {
+	r, posts, files := serveDeleteTest(t)
+	var ids []int64
+	for range 2 {
+		p := utils.Must1(r.client.Blog.CreatePost(r.user1, &proto.Post{
+			Source: "# Delete test\n#delete-test", Status: models.PostStatusPartial, Top: true,
+		}))
+		ids = append(ids, p.Id)
+		utils.Must1(r.client.Blog.SetPostACL(r.admin, &proto.SetPostACLRequest{
+			PostId: p.Id, Users: map[int32]*proto.UserPerm{int32(r.user2ID): {Perms: []proto.Perm{proto.Perm_PermRead}}},
+		}))
+		utils.Must1(r.client.Blog.CreateComment(r.user1, &proto.Comment{PostId: p.Id, Source: "comment", SourceType: "markdown"}))
+		createFile(t, r, p.Id, &proto.FileSpec{Path: "file.txt", Size: 4}, []byte("data"))
+		createFile(t, r, p.Id, &proto.FileSpec{Path: "generated.txt", ParentPath: "file.txt", Size: 9}, []byte("generated"))
+		utils.Must1(r.client.Blog.PreviewPost(r.user1, &proto.PreviewPostRequest{
+			Id: int32(p.Id), Type: "markdown", Source: "# Draft", SaveDraft: true,
+			ModifiedAt: p.Modified, DraftTime: time.Now().UnixMilli(),
+		}))
+	}
+	id, other := ids[0], ids[1]
+	if _, err := r.client.Blog.DeletePost(r.user1, &proto.DeletePostRequest{Id: int32(id)}); status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("author delete: %v", err)
+	}
+	utils.Must1(r.client.Blog.DeletePost(r.admin, &proto.DeletePostRequest{Id: int32(id)}))
+	if _, err := r.client.Blog.GetPost(r.user1, &proto.GetPostRequest{Id: int32(id)}); status.Code(err) != codes.NotFound {
+		t.Fatalf("get deleted post: %v", err)
+	}
+	for _, table := range []string{"posts", "post_drafts", "acl", "comments", "post_tags", "files"} {
+		column, kept := "post_id", 1
+		if table == "posts" {
+			column = "id"
+		}
+		if table == "files" {
+			kept = 2
+		}
+		expectPostRows(t, posts, table, column, id, 0)
+		expectPostRows(t, posts, table, column, other, kept)
+	}
+	expectPostRows(t, files, "files", "post_id", id, 0)
+	expectPostRows(t, files, "files", "post_id", other, 2)
+	top := utils.Must1(r.client.Blog.GetTopPosts(r.user1, &proto.GetTopPostsRequest{}))
+	if len(top.Posts) != 1 || top.Posts[0].Id != other {
+		t.Fatalf("top posts: %v", top.Posts)
+	}
+}
+
+func TestDeletePostRollbackAndRetry(t *testing.T) {
+	r, posts, files := serveDeleteTest(t)
+	p := utils.Must1(r.client.Blog.CreatePost(r.user1, &proto.Post{Source: "# Retry"}))
+	createFile(t, r, p.Id, &proto.FileSpec{Path: "file.txt", Size: 4}, []byte("data"))
+	request := &proto.DeletePostRequest{Id: int32(p.Id)}
+	t.Run("rollback", func(t *testing.T) {
+		utils.Must1(posts.Exec(fmt.Sprintf(`CREATE TRIGGER fail_delete BEFORE DELETE ON posts WHEN OLD.id=%d BEGIN SELECT RAISE(ABORT, 'delete failed'); END`, p.Id)))
+		if _, err := r.client.Blog.DeletePost(r.admin, request); err == nil {
+			t.Fatal("delete failure hidden")
+		}
+		utils.Must1(posts.Exec(`DROP TRIGGER fail_delete`))
+		utils.Must1(r.client.Blog.GetPost(r.user1, &proto.GetPostRequest{Id: int32(p.Id)}))
+		expectPostRows(t, posts, "files", "post_id", p.Id, 1)
+		expectPostRows(t, files, "files", "post_id", p.Id, 1)
+	})
+	t.Run("cleanup retry", func(t *testing.T) {
+		utils.Must1(files.Exec(fmt.Sprintf(`CREATE TRIGGER fail_cleanup BEFORE DELETE ON files WHEN OLD.post_id=%d BEGIN SELECT RAISE(ABORT, 'cleanup failed'); END`, p.Id)))
+		if _, err := r.client.Blog.DeletePost(r.admin, request); err == nil {
+			t.Fatal("cleanup failure hidden")
+		}
+		expectPostRows(t, posts, "posts", "id", p.Id, 0)
+		expectPostRows(t, files, "files", "post_id", p.Id, 1)
+		utils.Must1(files.Exec(`DROP TRIGGER fail_cleanup`))
+		if _, err := r.client.Blog.DeletePost(r.admin, request); status.Code(err) != codes.NotFound {
+			t.Fatalf("retry: %v", err)
+		}
+		expectPostRows(t, files, "files", "post_id", p.Id, 0)
+	})
+	if _, err := r.client.Blog.DeletePost(r.admin, &proto.DeletePostRequest{}); status.Code(err) != codes.InvalidArgument {
+		t.Fatalf("invalid ID: %v", err)
 	}
 }

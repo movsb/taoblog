@@ -105,6 +105,17 @@ func (s *SQLite) CloseCache() {
 	}
 }
 
+// 文章元数据提交删除后调用；按文章编号清理，允许失败后重试。
+func (s *SQLite) DeletePostData(id int) error {
+	if err := s.data.data.From(models.FileData{}).Where(`post_id=?`, id).Delete(); err != nil {
+		return err
+	}
+	if s.cache != nil {
+		return s.cache.DeletePost(id)
+	}
+	return nil
+}
+
 func (fs *SQLite) ForPost(id int) std_fs.FS {
 	return &SQLiteForPost{s: fs, pid: id, dir: ``}
 }

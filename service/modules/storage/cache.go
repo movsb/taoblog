@@ -47,6 +47,25 @@ func (fc *FileCache) pathOf(pid int, digest string) string {
 	return fmt.Sprintf(`%s%08x%02x`, digest, pid, 1)
 }
 
+func (fc *FileCache) DeletePost(pid int) error {
+	fc.lock.Lock()
+	defer fc.lock.Unlock()
+	entries, err := fs.ReadDir(fc.root.FS(), ".")
+	if err != nil {
+		return err
+	}
+	suffix := fmt.Sprintf("%08x%02x", pid, 1)
+	for _, entry := range entries {
+		if entry.IsDir() || strings.HasPrefix(entry.Name(), ".cache-") || !strings.HasSuffix(entry.Name(), suffix) {
+			continue
+		}
+		if err := fc.root.Remove(entry.Name()); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	return nil
+}
+
 func (fc *FileCache) Open(pid int, digest string, size int64) (fs.File, error) {
 	fc.lock.Lock()
 	defer fc.lock.Unlock()

@@ -43,8 +43,9 @@ type Task struct {
 	invalidatePost func(id int)
 
 	// 包含日历的文章编号。
-	posts map[int]struct{}
-	lock  sync.Mutex
+	posts       map[int]struct{}
+	lock        sync.Mutex
+	processLock sync.Mutex
 }
 
 // TODO invalidate 并不会导致浏览器缓存失效。
@@ -78,6 +79,8 @@ func NewTask(ctx context.Context, svc proto.TaoBlogServer,
 }
 
 func (t *Task) load() {
+	t.processLock.Lock()
+	defer t.processLock.Unlock()
 	str, err := t.store.GetStringDefault(`posts`, `[]`)
 	if err != nil {
 		log.Println(`Reminders.Task.load:`, err)
@@ -157,6 +160,8 @@ func (t *Task) run(ctx context.Context) {
 }
 
 func (t *Task) runOnce(ctx context.Context) error {
+	t.processLock.Lock()
+	defer t.processLock.Unlock()
 	ps, err := t.getUpdatedPosts(ctx)
 	if err != nil {
 		// log.Println(`Reminders.Task.run:`, err)
@@ -197,6 +202,14 @@ func (t *Task) runOnce(ctx context.Context) error {
 	t.store.SetInteger(lastCheckTimeName, now)
 
 	return nil
+}
+
+// 与加载及增量扫描串行，防止删除后被旧的扫描结果重新注册。
+func (t *Task) DeletePost(id int) error {
+	t.processLock.Lock()
+	defer t.processLock.Unlock()
+	t.sched.DeleteRemindersByPostID(id)
+	return t.save(nil, []int{id})
 }
 
 func (t *Task) processSingle(p *proto.Post, silent bool) (_ bool, outErr error) {
