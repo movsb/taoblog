@@ -946,54 +946,56 @@ func (s *Service) parseDerived(ctx context.Context, sourceType, source string) (
 
 // 用于删除一篇文章。
 func (s *Service) DeletePost(ctx context.Context, in *proto.DeletePostRequest) (*empty.Empty, error) {
-	user.MustBeAdmin(ctx)
+	ac := user.MustNotBeGuest(ctx)
 	if in.Id <= 0 {
 		return nil, status.Error(codes.InvalidArgument, "无效文章编号")
 	}
 
 	var p models.Post
-	var missing bool
 	err := s.TxCall(func(txs *Service) error {
-		err := txs.tdb.Where(`id=?`, in.Id).Find(&p)
-		if err != nil && !taorm.IsNotFoundError(err) {
+		if err := txs.tdb.Where(`id=?`, in.Id).Find(&p); err != nil {
+			if taorm.IsNotFoundError(err) {
+				return status.Error(codes.NotFound, "文章不存在")
+			}
 			return err
 		}
-		missing = taorm.IsNotFoundError(err)
+		if !ac.User.IsSystem() && ac.User.ID != int64(p.UserID) {
+			return status.Error(codes.PermissionDenied, noPerm)
+		}
 		txs.tdb.MustExec(`DELETE FROM post_drafts WHERE post_id = ?`, in.Id)
 		txs.tdb.From(models.AccessControlEntry{}).Where(`post_id=?`, in.Id).MustDelete()
-		txs.tdb.From(models.File{}).Where(`post_id=?`, in.Id).MustDelete()
-		if !missing {
-			txs.tdb.Model(&p).MustDelete()
-			txs.deletePostComments(ctx, int64(in.Id))
-			txs.deletePostTags(ctx, int64(in.Id))
-			txs.updatePostPageCount()
-			txs.updateCommentsCount()
-			txs.deleteReferences(ctx, int32(p.ID), &p.Citations)
-			txs.updateUserTopPosts(int(p.UserID), int(p.ID), false)
-		}
+		txs.tdb.Model(&p).MustDelete()
+		txs.deletePostComments(ctx, int64(in.Id))
+		txs.deletePostTags(ctx, int64(in.Id))
+		txs.updatePostPageCount()
+		txs.updateCommentsCount()
+		txs.deleteReferences(ctx, int32(p.ID), &p.Citations)
+		txs.updateUserTopPosts(int(p.UserID), int(p.ID), false)
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	// 文件内容位于独立数据库；提交后清理。重复删除仍执行清理，
-	// 避免中途失败后因文章已不存在而无法重试。
 	s.deletePostContentCacheFor(int64(in.Id))
-	var cleanupErrors []error
+	go s.deletePostFiles(p.ID)
 	if s.remindersTask != nil {
-		cleanupErrors = append(cleanupErrors, s.remindersTask.DeletePost(int(in.Id)))
-	}
-	if s.mainStorage != nil {
-		cleanupErrors = append(cleanupErrors, s.mainStorage.DeletePostData(int(in.Id)))
-	}
-	if err := errors.Join(cleanupErrors...); err != nil {
-		return nil, fmt.Errorf("文章已删除，但关联资源清理失败，请重试：%w", err)
-	}
-	if missing {
-		return nil, status.Error(codes.NotFound, "文章不存在")
+		if err := s.remindersTask.DeletePost(int(in.Id)); err != nil {
+			return nil, fmt.Errorf("文章已删除，但提醒清理失败：%w", err)
+		}
 	}
 	return &empty.Empty{}, nil
+}
+
+// 文章删除提交后在后台清理附件，失败不影响文章删除。
+func (s *Service) deletePostFiles(id int64) {
+	if err := s.tdb.From(models.File{}).Where(`post_id=?`, id).Delete(); err != nil {
+		log.Printf("删除文章 %d 的附件元数据失败：%v", id, err)
+		return
+	}
+	if err := s.mainStorage.DeletePostData(int(id)); err != nil {
+		log.Printf("删除文章 %d 的附件内容失败：%v", id, err)
+	}
 }
 
 // TODO 文章编号可能是 0️⃣

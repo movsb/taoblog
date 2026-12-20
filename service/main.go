@@ -223,6 +223,9 @@ func New(ctx context.Context, sr grpc.ServiceRegistrar, cfg *config.Config, db *
 	for _, opt := range options {
 		opt(s)
 	}
+	if s.mainStorage == nil {
+		panic("文章附件存储未初始化")
+	}
 
 	s.options = &_PluginStorage{
 		ss:     s,

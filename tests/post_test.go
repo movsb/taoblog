@@ -558,7 +558,7 @@ func TestReferences(t *testing.T) {
 	eq(p3.References.Posts.To, []int64{privatePost.Id, publicPost.Id})
 
 	{
-		utils.Must1(r.client.Blog.DeletePost(r.admin, &proto.DeletePostRequest{
+		utils.Must1(r.client.Blog.DeletePost(r.system, &proto.DeletePostRequest{
 			Id: int32(publicPost.Id),
 		}))
 
@@ -759,6 +759,24 @@ func expectPostRows(t *testing.T, db *sql.DB, table, column string, id int64, wa
 	}
 }
 
+func waitPostRows(t *testing.T, db *sql.DB, table, column string, id int64, want int) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		var count int
+		if err := db.QueryRow(`SELECT count(*) FROM `+table+` WHERE `+column+`=?`, id).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		if count == want {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%s for post %d: got %d rows, want %d", table, id, count, want)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestDeletePostResources(t *testing.T) {
 	r, posts, files := serveDeleteTest(t)
 	var ids []int64
@@ -779,13 +797,15 @@ func TestDeletePostResources(t *testing.T) {
 		}))
 	}
 	id, other := ids[0], ids[1]
-	if _, err := r.client.Blog.DeletePost(r.user1, &proto.DeletePostRequest{Id: int32(id)}); status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("author delete: %v", err)
+	if _, err := r.client.Blog.DeletePost(r.admin, &proto.DeletePostRequest{Id: int32(id)}); status.Code(err) != codes.PermissionDenied {
+		t.Fatalf("admin deleting another author: %v", err)
 	}
-	utils.Must1(r.client.Blog.DeletePost(r.admin, &proto.DeletePostRequest{Id: int32(id)}))
+	utils.Must1(r.client.Blog.DeletePost(r.user1, &proto.DeletePostRequest{Id: int32(id)}))
 	if _, err := r.client.Blog.GetPost(r.user1, &proto.GetPostRequest{Id: int32(id)}); status.Code(err) != codes.NotFound {
 		t.Fatalf("get deleted post: %v", err)
 	}
+	waitPostRows(t, posts, "files", "post_id", id, 0)
+	waitPostRows(t, files, "files", "post_id", id, 0)
 	for _, table := range []string{"posts", "post_drafts", "acl", "comments", "post_tags", "files"} {
 		column, kept := "post_id", 1
 		if table == "posts" {
@@ -805,14 +825,14 @@ func TestDeletePostResources(t *testing.T) {
 	}
 }
 
-func TestDeletePostRollbackAndRetry(t *testing.T) {
+func TestDeletePostFailures(t *testing.T) {
 	r, posts, files := serveDeleteTest(t)
 	p := utils.Must1(r.client.Blog.CreatePost(r.user1, &proto.Post{Source: "# Retry"}))
 	createFile(t, r, p.Id, &proto.FileSpec{Path: "file.txt", Size: 4}, []byte("data"))
 	request := &proto.DeletePostRequest{Id: int32(p.Id)}
 	t.Run("rollback", func(t *testing.T) {
 		utils.Must1(posts.Exec(fmt.Sprintf(`CREATE TRIGGER fail_delete BEFORE DELETE ON posts WHEN OLD.id=%d BEGIN SELECT RAISE(ABORT, 'delete failed'); END`, p.Id)))
-		if _, err := r.client.Blog.DeletePost(r.admin, request); err == nil {
+		if _, err := r.client.Blog.DeletePost(r.user1, request); err == nil {
 			t.Fatal("delete failure hidden")
 		}
 		utils.Must1(posts.Exec(`DROP TRIGGER fail_delete`))
@@ -820,20 +840,60 @@ func TestDeletePostRollbackAndRetry(t *testing.T) {
 		expectPostRows(t, posts, "files", "post_id", p.Id, 1)
 		expectPostRows(t, files, "files", "post_id", p.Id, 1)
 	})
-	t.Run("cleanup retry", func(t *testing.T) {
-		utils.Must1(files.Exec(fmt.Sprintf(`CREATE TRIGGER fail_cleanup BEFORE DELETE ON files WHEN OLD.post_id=%d BEGIN SELECT RAISE(ABORT, 'cleanup failed'); END`, p.Id)))
-		if _, err := r.client.Blog.DeletePost(r.admin, request); err == nil {
-			t.Fatal("cleanup failure hidden")
-		}
+	t.Run("cleanup failure", func(t *testing.T) {
+		utils.Must1(files.Exec(`CREATE TABLE cleanup_attempts (post_id INTEGER)`))
+		utils.Must1(files.Exec(fmt.Sprintf(`CREATE TRIGGER fail_cleanup BEFORE DELETE ON files WHEN OLD.post_id=%d BEGIN INSERT INTO cleanup_attempts VALUES (OLD.post_id); SELECT RAISE(FAIL, 'cleanup failed'); END`, p.Id)))
+		utils.Must1(r.client.Blog.DeletePost(r.user1, request))
+		waitPostRows(t, files, "cleanup_attempts", "post_id", p.Id, 1)
+		expectPostRows(t, posts, "files", "post_id", p.Id, 0)
 		expectPostRows(t, posts, "posts", "id", p.Id, 0)
 		expectPostRows(t, files, "files", "post_id", p.Id, 1)
-		utils.Must1(files.Exec(`DROP TRIGGER fail_cleanup`))
-		if _, err := r.client.Blog.DeletePost(r.admin, request); status.Code(err) != codes.NotFound {
-			t.Fatalf("retry: %v", err)
+		for _, caller := range []context.Context{r.user1, r.admin, r.user2, r.system} {
+			if _, err := r.client.Blog.DeletePost(caller, request); status.Code(err) != codes.NotFound {
+				t.Fatalf("deleting a missing post: %v", err)
+			}
 		}
-		expectPostRows(t, files, "files", "post_id", p.Id, 0)
+		utils.Must1(files.Exec(`DROP TRIGGER fail_cleanup`))
+		expectPostRows(t, files, "files", "post_id", p.Id, 1)
 	})
 	if _, err := r.client.Blog.DeletePost(r.admin, &proto.DeletePostRequest{}); status.Code(err) != codes.InvalidArgument {
 		t.Fatalf("invalid ID: %v", err)
+	}
+}
+
+func TestDeletePostPermissions(t *testing.T) {
+	r := Serve(t.Context())
+	owners := []struct {
+		name string
+		ctx  context.Context
+	}{
+		{"author", r.user1}, {"other", r.user2}, {"admin", r.admin},
+	}
+	callers := []struct {
+		name string
+		ctx  context.Context
+	}{
+		{"guest", r.guest}, {"author", r.user1}, {"other", r.user2}, {"admin", r.admin}, {"system", r.system},
+	}
+	for _, owner := range owners {
+		for _, caller := range callers {
+			t.Run(owner.name+"/"+caller.name, func(t *testing.T) {
+				p := utils.Must1(r.client.Blog.CreatePost(owner.ctx, &proto.Post{Source: "# Permissions", Status: models.PostStatusPrivate}))
+				_, err := r.client.Blog.DeletePost(caller.ctx, &proto.DeletePostRequest{Id: int32(p.Id)})
+				if caller.name == "system" || caller.name == owner.name {
+					if err != nil {
+						t.Fatal(err)
+					}
+					if _, err := r.client.Blog.GetPost(owner.ctx, &proto.GetPostRequest{Id: int32(p.Id)}); status.Code(err) != codes.NotFound {
+						t.Fatalf("deleted post remains: %v", err)
+					}
+				} else {
+					if status.Code(err) != codes.PermissionDenied {
+						t.Fatalf("unauthorized delete: %v", err)
+					}
+					utils.Must1(r.client.Blog.GetPost(owner.ctx, &proto.GetPostRequest{Id: int32(p.Id)}))
+				}
+			})
+		}
 	}
 }
