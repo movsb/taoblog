@@ -65,6 +65,9 @@ func AddCommands(rootCmd *cobra.Command) {
 					return true
 				}))
 			}
+			if version.DevMode() {
+				s.AddOptions(WithoutAccessLog())
+			}
 
 			s.Serve(context.Background(), false, cfg, nil)
 		},
