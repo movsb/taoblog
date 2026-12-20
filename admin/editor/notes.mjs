@@ -263,6 +263,9 @@ export function initNotebook() {
 		let saved = false;
 		try { saved = await flushPane(pane); } catch {}
 		if (!saved && !confirm(`“${pane.title.textContent}”无法确认已保存。是否不保存并关闭？\n未保存的修改将丢失。`)) { return; }
+		removePane(pane);
+	}
+	function removePane(pane) {
 		const index = panes.indexOf(pane);
 		if (index < 0) { return; }
 		panes.splice(index, 1);
@@ -370,6 +373,165 @@ export function initNotebook() {
 		navigationQueue = pending.catch(() => {});
 		return pending;
 	};
+
+	const contextMenu = document.createElement('div');
+	for (const surface of [bar, tree]) {
+		surface.addEventListener('mousedown', event => {
+			if (event.button === 2) { event.preventDefault(); }
+		});
+	}
+	contextMenu.id = 'notes-context-menu';
+	contextMenu.tabIndex = -1;
+	// 自动 popover 会把弹出菜单的同一次右键抬起当成外部点击。
+	contextMenu.setAttribute('popover', 'manual');
+	contextMenu.setAttribute('role', 'menu');
+	contextMenu.setAttribute('aria-label', '笔记操作');
+	document.body.append(contextMenu);
+	const closeContextMenu = () => {
+		if (contextMenu.matches(':popover-open')) { contextMenu.hidePopover(); }
+	};
+	document.addEventListener('pointerdown', event => {
+		if (!contextMenu.contains(event.target)) { closeContextMenu(); }
+	}, true);
+	document.addEventListener('keydown', event => {
+		if (event.key === 'Escape' && contextMenu.matches(':popover-open')) {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			closeContextMenu();
+		}
+	}, true);
+	contextMenu.addEventListener('contextmenu', event => event.preventDefault());
+	contextMenu.addEventListener('pointerdown', event => {
+		if (event.button === 0 && event.target.closest('button')) { event.preventDefault(); }
+	});
+	contextMenu.addEventListener('pointermove', () => {
+		if (contextMenu.contains(document.activeElement) && document.activeElement !== contextMenu) {
+			contextMenu.focus({ preventScroll: true });
+		}
+	});
+	contextMenu.addEventListener('focusout', () => {
+		queueMicrotask(() => { if (!contextMenu.contains(document.activeElement)) { closeContextMenu(); } });
+	});
+	window.addEventListener('blur', closeContextMenu);
+	document.addEventListener('scroll', event => {
+		if (!contextMenu.contains(event.target)) { closeContextMenu(); }
+	}, true);
+	contextMenu.addEventListener('keydown', event => {
+		const buttons = [...contextMenu.querySelectorAll('button:not(:disabled)')];
+		const index = buttons.indexOf(document.activeElement);
+		if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && buttons.length) {
+			event.preventDefault();
+			const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : index < 0 ? (event.key === 'ArrowDown' ? 0 : buttons.length - 1) : (index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+			buttons[next].focus({ preventScroll: true });
+		}
+	});
+	function showContextMenu(event, actions) {
+		event.preventDefault();
+		closeContextMenu();
+		closeCategoryMenu();
+		contextMenu.replaceChildren();
+		for (const [label, action, disabled = false, destructive = false] of actions) {
+			if (destructive && contextMenu.children.length) {
+				const separator = document.createElement('div');
+				separator.className = 'notes-menu-separator';
+				separator.setAttribute('role', 'separator');
+				contextMenu.append(separator);
+			}
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.setAttribute('role', 'menuitem');
+			button.textContent = label;
+			button.disabled = disabled;
+			button.classList.toggle('is-destructive', destructive);
+			button.addEventListener('click', async () => {
+				closeContextMenu();
+				// 先绘制菜单关闭，再执行可能弹出确认框的操作。
+				await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+				try { await action(); } catch (error) { fail(error); }
+			});
+			contextMenu.append(button);
+		}
+		if (!actions.length) { return; }
+		contextMenu.style.left = '0px';
+		contextMenu.style.top = '0px';
+		contextMenu.showPopover();
+		const bounds = contextMenu.getBoundingClientRect();
+		contextMenu.style.left = `${Math.max(4, Math.min(event.clientX, window.innerWidth - bounds.width - 4))}px`;
+		contextMenu.style.top = `${Math.max(4, Math.min(event.clientY, window.innerHeight - bounds.height - 4))}px`;
+		contextMenu.focus({ preventScroll: true });
+	}
+	async function closePanes(items) {
+		for (const pane of items) {
+			if (!panes.includes(pane)) { continue; }
+			await closePane(pane);
+			if (panes.includes(pane)) { break; }
+		}
+	}
+	const deletingNotes = new Set();
+	async function deleteNote(id) {
+		id = String(id);
+		if (deletingNotes.has(id)) { return; }
+		const pane = panes.find(item => String(item.id) === id);
+		const note = notes.find(item => String(item.id) === id);
+		const title = pane?.title.textContent || note?.title || '未命名笔记';
+		if (!confirm(`确定删除文章“${title}”吗？\n文章及其附件将被永久删除，此操作无法撤销。`)) { return; }
+		deletingNotes.add(id);
+		if (pane) { pane.frame.inert = true; }
+		try {
+			const response = await fetch(`/v3/posts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+			if (!response.ok) { throw new Error(await response.text()); }
+			const index = notes.findIndex(item => String(item.id) === id);
+			if (index >= 0) { notes.splice(index, 1); }
+			// 已确认永久删除，移除标签时不再触发自动保存。
+			const opened = panes.find(item => String(item.id) === id);
+			if (opened) { removePane(opened); }
+			render();
+			syncSelection();
+			status.textContent = '';
+		} finally {
+			deletingNotes.delete(id);
+			if (pane) { pane.frame.inert = false; }
+		}
+	}
+	bar.addEventListener('contextmenu', event => {
+		const pane = panes.find(item => item.tab.contains(event.target));
+		const index = panes.indexOf(pane);
+		showContextMenu(event, pane ? [
+			['保持打开', () => pinPane(pane), pane.persistent],
+			['关闭标签页', () => closePane(pane)],
+			['关闭其他标签页', () => closePanes(panes.filter(item => item !== pane)), panes.length < 2],
+			['关闭右侧标签页', () => closePanes(panes.slice(index + 1)), index === panes.length - 1],
+			['关闭全部标签页', () => closePanes([...panes])],
+			['删除文章', () => deleteNote(pane.id), !pane.id || deletingNotes.has(String(pane.id)), true],
+		] : [['关闭全部标签页', () => closePanes([...panes]), !panes.length]]);
+	});
+	tree.addEventListener('contextmenu', event => {
+		const link = event.target.closest('a[data-note-navigation]');
+		if (link) {
+			const id = new URL(link.href).searchParams.get('id');
+			const pane = panes.find(item => String(item.id) === id);
+			showContextMenu(event, [
+				['打开文章', () => navigate(link.href, true, true)],
+				['复制文章链接', () => navigator.clipboard.writeText(new URL(`/${id}/`, location.href).href)],
+				['关闭标签页', () => closePane(pane), !pane],
+				['删除文章', () => deleteNote(id), deletingNotes.has(id), true],
+			]);
+			return;
+		}
+		const folder = event.target.closest('details[data-category]');
+		if (folder) {
+			const rename = folder.querySelector('.notes-rename');
+			showContextMenu(event, [
+				['新建笔记', () => navigate(`notes?new=1&category=${encodeURIComponent(folder.dataset.category)}`)],
+				...(rename ? [['重命名分类', () => rename.click()]] : []),
+			]);
+			return;
+		}
+		showContextMenu(event, [
+			['新建笔记', () => navigate('notes?new=1')],
+			['新建分类', () => newCategoryAction.click()],
+		]);
+	});
 
 	const matchesSearch = note => (note.title || '未命名笔记').toLocaleLowerCase().includes(searchQuery);
 	function noteLink(note) {

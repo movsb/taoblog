@@ -511,33 +511,57 @@ body.admin.editor.notebook {
 
 		&[hidden] { display: none; }
 	}
-}
 
-body.admin.editor.notebook #notes-collapse-all[hidden] { display: none; }
-body.admin.editor.notebook #notes-category-menu {
-	position: fixed;
-	inset: auto;
-	margin: 0;
-	padding: 4px;
-	min-width: 128px;
-	border: 1px solid var(--border-color);
-	border-radius: 6px;
-	background: var(--color-bg);
-	color: var(--color-fg);
-	box-shadow: 0 4px 16px #0003;
+	#notes-collapse-all[hidden] { display: none; }
+	:is(#notes-tree, #notes-tabbar, #notes-context-menu) {
+		-webkit-user-select: none;
+		user-select: none;
+	}
+	:is(#notes-category-menu, #notes-context-menu) {
+		position: fixed;
+		inset: auto;
+		margin: 0;
+		padding: 4px;
+		min-width: 128px;
+		border: 1px solid var(--border-color);
+		border-radius: 6px;
+		background: var(--color-bg);
+		color: var(--color-fg);
+		box-shadow: 0 4px 16px #0003;
+
+		button {
+			display: block;
+			width: 100%;
+			margin: 0;
+			padding: 6px 10px;
+			border: 0;
+			border-radius: 3px;
+			background: transparent;
+			color: inherit;
+			font: inherit;
+			text-align: left;
+			box-shadow: none;
+			cursor: pointer;
+
+			&:is(:hover, :focus-visible):not(:disabled) { background: var(--notes-hover); }
+		}
+	}
+	#notes-context-menu {
+		outline: none;
+		min-width: 160px;
+		max-width: calc(100vw - 8px);
+		max-height: calc(100dvh - 8px);
+		overflow: auto;
+		font-size: 13px;
+
+		button {
+			&:disabled { color: var(--notes-muted); cursor: default; }
+			&:focus { outline: none; box-shadow: none; }
+			&.is-destructive:not(:disabled) { color: #df4545; }
+		}
+		.notes-menu-separator {
+			margin: 4px 0;
+			border-top: 1px solid var(--border-color);
+		}
+	}
 }
-body.admin.editor.notebook #notes-category-menu button {
-	display: block;
-	width: 100%;
-	margin: 0;
-	padding: 6px 10px;
-	border: 0;
-	border-radius: 3px;
-	background: transparent;
-	color: inherit;
-	font: inherit;
-	text-align: left;
-	box-shadow: none;
-	cursor: pointer;
-}
-body.admin.editor.notebook #notes-category-menu button:hover { background: var(--notes-hover); }

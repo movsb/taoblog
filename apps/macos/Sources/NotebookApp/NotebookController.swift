@@ -3,6 +3,16 @@ import WebKit
 import QuartzCore
 
 @MainActor
+private final class NotebookWebView: WKWebView {
+	override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
+		super.willOpenMenu(menu, with: event)
+		for item in menu.items where item.identifier?.rawValue == "WKMenuItemIdentifierOpenFrameInNewWindow" {
+			menu.removeItem(item)
+		}
+	}
+}
+
+@MainActor
 final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItemValidation, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKDownloadDelegate {
 	private let webView: WKWebView
 	private var site: SiteAddress?
@@ -26,7 +36,7 @@ final class NotebookController: NSWindowController, NSWindowDelegate, NSMenuItem
 		let configuration = WKWebViewConfiguration()
 		configuration.websiteDataStore = .nonPersistent()
 		configuration.applicationNameForUserAgent = "TaoBlogNotebook/1.0"
-		webView = WKWebView(frame: .zero, configuration: configuration)
+		webView = NotebookWebView(frame: .zero, configuration: configuration)
 		let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1180, height: 780), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
 		super.init(window: window)
 		window.title = "笔记本"
