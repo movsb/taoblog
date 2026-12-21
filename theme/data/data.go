@@ -66,14 +66,6 @@ func (d *Data) ShowHeader() bool {
 // 暂时全局关闭，排版不太优雅，侧栏数据少，需要目录的文章少。
 func (d *Data) ShowAsideRight() bool {
 	return false
-	n := 0
-	switch typed := d.Data.(type) {
-	case *PostData:
-		if typed.TOC() != `` {
-			n++
-		}
-	}
-	return n > 0
 }
 
 // 给 header 用于指示页面类型。

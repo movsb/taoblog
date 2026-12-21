@@ -135,12 +135,12 @@ func (t *Theme) funcs() map[string]any {
 			p := d.Data.(*data.PostData)
 			if id := p.Post.GetMetas().GetTwitterPostId(); id != "" {
 				return template.HTML(fmt.Sprintf(
-					`<span class="twitter-post-action"><a class="no-external" href="https://twitter.com/i/web/status/%s" target="_blank">推特</a></span>`,
+					`<span class="twitter-post-action" data-twitter-action><a class="no-external" href="https://twitter.com/i/web/status/%s" target="_blank">推特</a></span>`,
 					template.URLQueryEscaper(id),
 				))
 			}
 			return template.HTML(fmt.Sprintf(
-				`<span class="twitter-post-action"><a href="#" data-twitter-post-id="%d">同步到推特</a></span>`, p.Post.Id))
+				`<span class="twitter-post-action" data-twitter-action><a href="#" data-twitter-post-id="%d">同步到推特</a></span>`, p.Post.Id))
 		},
 		`canSyncTwitterPost`: canSyncTwitterPost,
 		// TODO 这个函数好像已经没有存在的意义？

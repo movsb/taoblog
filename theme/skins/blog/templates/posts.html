@@ -5,14 +5,14 @@
 文章：{{.PostCount}}<span class=sep></span>页面：{{.PageCount}}<span class=sep></span>评论：{{.CommentCount}}<span class=sep></span>浏览：{{.ViewCount}}
 {{ end }}
 </div>
-<table>
+<table data-post-sort>
 <thead>
 <tr>
-<th class=id width="55px">编号</th>
-<th class=title>标题</th>
-<th class=date width="135px">发表日期</th>
-<th class=page_view width="55px">浏览量</th>
-<th class=comments width="55px">评论数</th>
+<th data-sort="id" class=id width="55px">编号</th>
+<th data-sort="title" class=title>标题</th>
+<th data-sort="date" class=date width="135px">发表日期</th>
+<th data-sort="page_view" class=page_view width="55px">浏览量</th>
+<th data-sort="comments" class=comments width="55px">评论数</th>
 </tr>
 </thead>
 <tbody>
@@ -58,22 +58,6 @@ td:nth-child(2) {
 
 {{define "custom_footer"}}
 <script>
-	let table = document.getElementsByTagName('table')[0];
-	table.addEventListener('click', function(ev) {
-		if(ev.target.tagName === 'TH') {
-			var th = ev.target;
-			var searchParams = new URLSearchParams(location.search);
-			var oldSort = (searchParams.get('sort')||'').split('.');
-			if(oldSort.length != 2) {
-				oldSort = ['id','desc'];
-			}
-			var newSort = [th.classList[0], 'asc'];
-			if(newSort[0] === oldSort[0]) {
-				newSort[1] = oldSort[1] === 'asc' ? 'desc' : 'asc';
-			}
-			searchParams.set('sort', newSort.join('.'));
-			location.search = searchParams.toString();
-		}
-	});
+	TaoBlog.bindPostSort(document.querySelector('[data-post-sort]'));
 </script>
 {{end}}

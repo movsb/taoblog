@@ -29,7 +29,7 @@ type HomeData struct {
 	CommentCount int64
 }
 
-func NewDataForHome(ctx context.Context, service proto.TaoBlogServer, impl service.ToBeImplementedByRpc) *Data {
+func NewDataForHome(ctx context.Context, service proto.TaoBlogServer, impl service.ToBeImplementedByRpc, showCategories bool) *Data {
 	ac := user.Context(ctx)
 	d := &Data{
 		Context: ctx,
@@ -44,8 +44,6 @@ func NewDataForHome(ctx context.Context, service proto.TaoBlogServer, impl servi
 	}
 
 	if !ac.User.IsGuest() {
-		settings := utils.Must1(service.GetUserSettings(ctx, &proto.GetUserSettingsRequest{}))
-
 		topPosts := utils.Must1(service.GetTopPosts(ctx,
 			&proto.GetTopPostsRequest{
 				GetPostOptions: &proto.GetPostOptions{
@@ -58,7 +56,7 @@ func NewDataForHome(ctx context.Context, service proto.TaoBlogServer, impl servi
 			home.Tops = append(home.Tops, pp)
 		}
 
-		if settings.GroupPostsByCategory {
+		if showCategories && utils.Must1(service.GetUserSettings(ctx, &proto.GetUserSettingsRequest{})).GroupPostsByCategory {
 			cats := utils.Must1(service.ListCategories(ctx, &proto.ListCategoriesRequest{}))
 			cats.Categories = append(cats.Categories, &proto.Category{
 				Id:   0,

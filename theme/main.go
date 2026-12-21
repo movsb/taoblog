@@ -23,10 +23,8 @@ import (
 	"github.com/movsb/taoblog/service/micros/auth"
 	"github.com/movsb/taoblog/service/micros/auth/user"
 	"github.com/movsb/taoblog/service/modules/dynamic"
-	"github.com/movsb/taoblog/theme/blog"
 	"github.com/movsb/taoblog/theme/data"
 	"github.com/movsb/taoblog/theme/modules/handle304"
-	"github.com/movsb/taoblog/theme/modules/sass"
 	"github.com/movsb/taoblog/theme/share/variables"
 	"github.com/movsb/taorm"
 	"google.golang.org/grpc/codes"
@@ -39,9 +37,9 @@ var _initScript []byte
 type Theme struct {
 	ctx context.Context
 
-	rootFS fs.FS
-	tmplFS fs.FS
-	merged *Merged
+	homeCategories bool
+	tmplFS         fs.FS
+	merged         *Merged
 
 	cfg *config.Config
 
@@ -59,23 +57,16 @@ type Theme struct {
 }
 
 func New(ctx context.Context, devMode bool, cfg *config.Config, service proto.TaoBlogServer, impl service.ToBeImplementedByRpc, searcher proto.SearchServer, userManager *auth.UserManager, authFrontend *auth.Auth) *Theme {
-	var rootFS, tmplFS fs.FS
-
+	def := definitions["blog"]
+	tmplFS, rootFS := def.files(devMode)
 	if devMode {
-		dir := blog.SourceRelativeDir
-		rootFS = utils.NewOSDirFS(dir.Join(`statics`))
-		tmplFS = utils.NewOSDirFS(dir.Join(`templates`))
-		sass.WatchAsync(dir.Join(`styles`), `style.scss`, `../statics/style.css`)
-	} else {
-		// TODO 硬编码成 blog 了。
-		rootFS = utils.Must1(fs.Sub(blog.Root, `statics`))
-		tmplFS = utils.Must1(fs.Sub(blog.Root, `templates`))
+		def.watchStyles()
 	}
 
 	t := &Theme{
-		ctx: ctx,
+		homeCategories: def.homeCategories,
+		ctx:            ctx,
 
-		rootFS: rootFS,
 		tmplFS: tmplFS,
 		merged: &Merged{
 			root:       rootFS,
@@ -204,7 +195,7 @@ func (t *Theme) Exception(w http.ResponseWriter, req *http.Request, e any) bool 
 }
 
 func (t *Theme) QueryHome(w http.ResponseWriter, req *http.Request) error {
-	d := data.NewDataForHome(req.Context(), t.service, t.impl)
+	d := data.NewDataForHome(req.Context(), t.service, t.impl, t.homeCategories)
 	t.executeTemplate(`home.html`, w, d)
 	return nil
 }

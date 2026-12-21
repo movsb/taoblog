@@ -1,6 +1,6 @@
 {{ define "_tweet" }}
 {{ $p := . }}
-<article class="post post-{{$p.ID}} {{ $p.OriginClass }}" id="{{$p.ID}}">
+<article data-tweet class="post post-{{$p.ID}} {{ $p.OriginClass }}" id="{{$p.ID}}">
 <script>
 TaoBlog.posts["{{$p.ID}}"] = {{ strip $p }};
 </script>
@@ -12,7 +12,7 @@ TaoBlog.posts["{{$p.ID}}"] = {{ strip $p }};
 	{{ $p.Content }}
 	</div>
 	<div class="meta2">
-		<a href="#tweet-content-{{$p.ID}}" class="tweet-toggle" aria-expanded="false" aria-controls="tweet-content-{{$p.ID}}" hidden>展开剩余内容</a>
+		<a href="#tweet-content-{{$p.ID}}" data-tweet-toggle class="tweet-toggle" aria-expanded="false" aria-controls="tweet-content-{{$p.ID}}" hidden>展开剩余内容</a>
 		<span class="status">{{$p.StatusString}}</span>
 		{{ friendlyDateTime $p.Date }}
 		{{ with $p.GeoElement }}

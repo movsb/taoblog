@@ -1,9 +1,10 @@
 // 按一级子元素的完整边界折叠长碎念。
 document.addEventListener('DOMContentLoaded', () => {
-	document.querySelectorAll('.tweets article').forEach(article => {
-		const content = article.querySelector('.content');
-		const toggle = article.querySelector('.tweet-toggle');
-		if (!content || !toggle) { return; }
+	document.querySelectorAll('[data-tweet]').forEach(article => {
+		const toggle = article.querySelector('[data-tweet-toggle]');
+		const id = toggle?.getAttribute('aria-controls');
+		const content = id && document.getElementById(id);
+		if (!content || !article.contains(content)) return;
 		let expanded = false;
 		// 仅初始化时计算，避免移动端工具栏伸缩触发重新折叠。
 		const children = Array.from(content.children);
