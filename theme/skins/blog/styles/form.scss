@@ -1,5 +1,5 @@
 button, input, select, textarea {
-	transition: all 0.2s ease-out;
+	transition: color 0.2s ease-out, background-color 0.2s ease-out, border-color 0.2s ease-out;
 
 	// 默认不要挨着
 	margin: 2px;

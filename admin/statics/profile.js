@@ -172,3 +172,62 @@ document.getElementById('copy-calendar').addEventListener('click', async () => {
 		status.textContent = '无法自动复制，请复制已选中的链接。';
 	}
 });
+
+const themeSwitch = document.getElementById('theme-switch');
+const themeMenu = document.getElementById('theme-menu');
+if (themeSwitch && themeMenu) {
+	const options = [...themeMenu.querySelectorAll('button')];
+	const position = () => {
+		const rect = themeSwitch.getBoundingClientRect();
+		themeMenu.style.right = Math.max(8, innerWidth - rect.right) + 'px';
+		themeMenu.style.top = rect.bottom + 6 + 'px';
+	};
+	themeMenu.addEventListener('beforetoggle', event => {
+		if (event.newState === 'open') position();
+	});
+	themeSwitch.addEventListener('keydown', event => {
+		if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+		event.preventDefault();
+		themeSwitch.click();
+	});
+	themeMenu.addEventListener('toggle', event => {
+		const open = event.newState === 'open';
+		themeSwitch.setAttribute('aria-expanded', String(open));
+		if (open) {
+			options.find(button => button.getAttribute('aria-checked') === 'true')?.focus({preventScroll: true});
+			window.addEventListener('resize', position);
+			window.addEventListener('scroll', position, true);
+		} else {
+			window.removeEventListener('resize', position);
+			window.removeEventListener('scroll', position, true);
+		}
+	});
+	themeMenu.addEventListener('keydown', event => {
+		if (event.key === 'Tab') { themeMenu.hidePopover(); return; }
+		const index = options.indexOf(document.activeElement);
+		const next = {ArrowDown: (index + 1) % options.length, ArrowUp: (index + options.length - 1) % options.length, Home: 0, End: options.length - 1}[event.key];
+		if (next === undefined) return;
+		event.preventDefault();
+		options[next].focus();
+	});
+	themeMenu.addEventListener('click', async event => {
+		const selected = event.target.closest('button');
+		if (!selected || themeSwitch.disabled) return;
+		themeMenu.hidePopover();
+		themeSwitch.focus();
+		if (selected.getAttribute('aria-checked') === 'true') return;
+		themeSwitch.disabled = true;
+		try {
+			const response = await fetch('/v3/configs', {
+				method: 'PATCH',
+				headers: {'Content-Type': 'application/json'},
+				body: JSON.stringify({path: 'theme.name', yaml: selected.value}),
+			});
+			await decodeResponse(response);
+			location.reload();
+		} catch (error) {
+			themeSwitch.disabled = false;
+			alert('切换主题失败：' + error);
+		}
+	});
+}

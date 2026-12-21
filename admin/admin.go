@@ -34,6 +34,7 @@ import (
 	"github.com/movsb/taoblog/service/models"
 	"github.com/movsb/taoblog/service/modules/dynamic"
 	"github.com/movsb/taoblog/theme/modules/handle304"
+	"github.com/movsb/taoblog/theme/modules/sass"
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 )
@@ -47,7 +48,6 @@ var _dynamicRoot = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join("dynamic"))
 func init() {
 	dynamic.RegisterInit(`admin`, func(mod *dynamic.Module) {
 		mod.WithRoots(nil, nil, utils.Must1(fs.Sub(_embed, `dynamic`)), _dynamicRoot)
-		mod.WithStyles(`style.css`)
 		mod.WithScripts(`cookies.js`, `utils.js`, `script.js`, `login.js`)
 	})
 }
@@ -91,6 +91,7 @@ func NewAdmin(cfg *config.Config, gateway *gateway.Gateway, management proto.Man
 		dir := dir.SourceRelativeDir()
 		rootFS = os.DirFS(dir.Join(`statics`))
 		tmplFS = utils.NewOSDirFS(dir.Join(`templates`))
+		sass.WatchDefaultAsync(dir.Join("dynamic"))
 	} else {
 		rootFS = utils.Must1(fs.Sub(_embed, `statics`))
 		tmplFS = utils.Must1(fs.Sub(_embed, `templates`))
@@ -130,6 +131,27 @@ func (a *Admin) handleWebAuthn(w http.ResponseWriter, r *http.Request) {
 // fs 可以传 nil，表示使用 embed 文件系统。
 func (a *Admin) Handler() http.Handler {
 	m := http.NewServeMux()
+
+	m.HandleFunc("GET /style.css", func(w http.ResponseWriter, r *http.Request) {
+		root := utils.Must1(fs.Sub(_embed, "dynamic"))
+		if version.DevMode() {
+			root = _dynamicRoot
+		}
+		dynamic.InitAll()
+		css := utils.Must1(fs.ReadFile(root, "style.css"))
+		mod := version.Time
+		if info, err := fs.Stat(root, "style.css"); err == nil && !info.ModTime().IsZero() {
+			mod = info.ModTime()
+		}
+		sharedMod, shared, _ := dynamic.Snapshot()
+		if sharedMod.After(mod) {
+			mod = sharedMod
+		}
+		css = append(append(css, '\n'), shared...)
+		handle304.MustRevalidate(w)
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		http.ServeContent(w, r, "style.css", mod, bytes.NewReader(css))
+	})
 
 	// 奇怪，这里不能写 GET /，会冲突。
 	m.HandleFunc(`/`, func(w http.ResponseWriter, r *http.Request) {
@@ -215,7 +237,9 @@ func (a *Admin) getRoot(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *Admin) loadTemplates() {
-	funcs := template.FuncMap{}
+	funcs := template.FuncMap{
+		"adminStyleURL": func() string { return a.prefixed("style.css") },
+	}
 	a.templates = utils.NewTemplateLoader(a.tmplFS, funcs, nil)
 }
 
@@ -315,6 +339,7 @@ type ProfileData struct {
 	Name string
 	User *user.User
 
+	ThemeName   config.ThemeName
 	CalendarURL string
 }
 
@@ -338,6 +363,7 @@ func (a *Admin) getProfile(w http.ResponseWriter, r *http.Request) {
 		Name:        a.getName(),
 		User:        user.Context(r.Context()).User,
 		CalendarURL: settings.CalendarUrl,
+		ThemeName:   a.cfg.Theme.Name,
 	}
 	a.executeTemplate(w, `profile.html`, &d)
 }

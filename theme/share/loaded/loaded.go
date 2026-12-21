@@ -8,13 +8,13 @@ import (
 	"github.com/movsb/taoblog/service/modules/dynamic"
 )
 
-//go:embed script.js archive.js theme-switch.js
+//go:embed script.js archive.js
 var _embed embed.FS
 var _root = utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))
 
 func init() {
 	dynamic.RegisterInit(`loaded`, func(mod *dynamic.Module) {
 		mod.WithRoots(nil, nil, _embed, _root)
-		mod.WithScripts(`script.js`, `archive.js`, `theme-switch.js`)
+		mod.WithScripts(`script.js`, `archive.js`)
 	})
 }

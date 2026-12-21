@@ -4,105 +4,13 @@
 <meta charset="UTF-8">
 <title>网站管理</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
-<link rel="stylesheet" type="text/css" href="/style.css">
+<link rel="stylesheet" type="text/css" href="{{adminStyleURL}}">
 <script src="/script.js"></script>
-<style>
-input {
-	margin: 0;
-}
-input[type="text"] {
-	width: 30ch;
-}
-div.color-boxes {
-	display: flex;
-	gap: 5px;
-	margin-left: 2em;
-}
-div.color-boxes p {
-	border: 1px solid var(--border-color);
-	border-radius: var(--border-radius);
-	padding: 1em;
-}
-dl p.notes {
-	font-size: 80%;
-}
-div#mail_group label,
-div#backup_r2_group label {
-	display: inline-block;
-	min-width: 80px;
-}
-div#backup_r2_group {
-	display: grid;
-	grid-template-columns: max-content minmax(0, 30ch);
-	gap: .75em .5em;
-	align-items: center;
-}
-div#backup_r2_group p {
-	display: contents;
-}
-div#backup_r2_group label {
-	min-width: 0;
-}
-div#backup_r2_group input[type="text"] {
-	box-sizing: border-box;
-	width: 100%;
-}
-div#menus-list {
-	display: grid;
-	gap: .5em;
-	margin: 1em 0;
-	overflow-x: auto;
-	padding: 1em;
-}
-div.menu-row {
-	display: grid;
-	grid-template-columns: minmax(20em, 0fr) max-content;
-	gap: .5em;
-	align-items: center;
-	min-width: 20em;
-}
-div.menu-row label,
-div.menu-row .menu-blank {
-	display: grid;
-	grid-template-columns: 5em minmax(0, 1fr);
-	gap: .25em;
-	align-items: center;
-	font-size: 80%;
-	grid-column: 1;
-}
-div.menu-row input[type="text"] {
-	box-sizing: border-box;
-	width: min(30ch, 100%);
-}
-div.menu-row input[type="checkbox"] {
-	justify-self: start;
-}
-div.menu-row .menu-blank {
-	white-space: nowrap;
-}
-div.menu-row .menu-actions {
-	display: flex;
-	gap: .25em;
-	grid-column: 2;
-	grid-row: 1 / span 3;
-}
-@media (max-width: 480px) {
-	div#backup_r2_group {
-		display: block;
-	}
-	div#backup_r2_group p {
-		display: block;
-		margin: 0 0 .75em;
-	}
-	div#backup_r2_group label {
-		display: block;
-		margin-bottom: .25em;
-	}
-}
-</style>
+
 </head>
 <body class="admin config">
 <div id="wrapper">
+<header class="config-header"><h1>网站设置</h1><a href="profile">返回后台</a></header>
 
 <h2>基本信息</h2>
 <form id="form-basic" autocomplete="off">
@@ -124,7 +32,7 @@ div.menu-row .menu-actions {
 	<dl>
 		<dt>网站图标</dt>
 		<dd>
-			<img id="icon" style="cursor: pointer; width: 100px; height: 100px;" class="static" src="{{ .IconDataURL }}">
+			<img id="icon"  class="static" src="{{ .IconDataURL }}">
 			<input type="file" id="icon-file" accept="image/jpeg, image/png" style="display: none;">
 			<p class="notes">点击以替换图标。太大的图标会被裁剪到 {{.IconSize}}x{{.IconSize}} 大小。</p>
 		</dd>

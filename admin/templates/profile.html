@@ -4,13 +4,20 @@
 <meta charset="UTF-8">
 <title>个人资料 - {{ .Name }}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" type="text/css" href="/style.css">
-<script src="/script.js"></script>
+<link rel="stylesheet" type="text/css" href="{{adminStyleURL}}">
+<script src="/script.js?theme={{.ThemeName}}"></script>
 </head>
 <body class="admin profile">
 <main id="wrapper">
 	<header class="profile-header">
 		<a href="/">← {{ .Name }}</a>
+		{{if .User.IsAdmin}}
+		<button type="button" id="theme-switch" popovertarget="theme-menu" aria-haspopup="menu">切换主题</button>
+		<div id="theme-menu" popover role="menu" aria-label="切换主题">
+			<button type="button" role="menuitemradio" value="blog" aria-checked="{{if ne .ThemeName "paper"}}true{{else}}false{{end}}" tabindex="-1">Blog</button>
+			<button type="button" role="menuitemradio" value="paper" aria-checked="{{if eq .ThemeName "paper"}}true{{else}}false{{end}}" tabindex="-1">Paper</button>
+		</div>
+		{{end}}
 	</header>
 	<section class="profile-card" aria-labelledby="profile-name">
 		<div id="avatar-wrapper">

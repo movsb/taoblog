@@ -1,0 +1,116 @@
+// 后台独立提供默认外观，不依赖 Blog 或 Paper。
+:root {
+	color-scheme: light dark;
+	--font-size: 15px;
+	--font-normal: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+	--font-mono: ui-monospace, Menlo, Consolas, monospace;
+	--accent-color: #ac53ac;
+	--highlight-color: rgb(from var(--accent-color) r g b / 55%);
+	--selection-background-color: var(--highlight-color);
+	--color-bg-light: white;
+	--color-fg-light: #292929;
+	--color-bg-dark: #0d1117;
+	--color-fg-dark: #ccc;
+	--color-bg: light-dark(var(--color-bg-light), var(--color-bg-dark));
+	--color-fg: light-dark(var(--color-fg-light), var(--color-fg-dark));
+	--title-fg: var(--color-fg);
+	--post-fg: var(--color-fg);
+	--code-bg: light-dark(#f7f7f7, #1a1a1a);
+	--code-border-color: light-dark(#e6e6e6, transparent);
+	--code-color: var(--color-fg);
+	--border-color: light-dark(#ddd, #444);
+	--border-radius: 8px;
+	--table-border: 1px solid var(--border-color);
+	--table-head-color: var(--code-bg);
+	--blockquote-color-bg: var(--code-bg);
+	--line-height-tight: 1.5;
+	--line-height-loose: 2;
+	--input-padding: 0 5px;
+	--button-padding: 0 12px;
+	--textarea-padding: 3px 5px;
+	--kbd-padding: 3px 8px;
+	--image-filter: brightness(1);
+	font-size: var(--font-size);
+	font-size-adjust: var(--font-size-adjust);
+	font-family: var(--font-normal);
+	line-height: var(--line-height-tight);
+	color: var(--color-fg);
+	background: var(--color-bg);
+}
+
+::selection {
+	background: var(--selection-background-color);
+}
+
+body {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+h1, h2, h3, h4, h5, h6 {
+	color: var(--title-fg);
+}
+h1 { font-size: 1.5em; }
+h2 { font-size: 1.4em; }
+h3 { font-size: 1.3em; }
+
+button, input, select, textarea {
+	box-sizing: border-box;
+	margin: 2px;
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius);
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	transition: color .2s ease-out, background-color .2s ease-out, border-color .2s ease-out;
+
+	&:enabled:hover { border-color: var(--accent-color); }
+	&:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+}
+button, input, select {
+	line-height: 2;
+}
+input { padding: var(--input-padding); }
+textarea { padding: var(--textarea-padding); }
+button, select, input:is([type=button], [type=submit], [type=reset]) {
+	padding: var(--button-padding);
+	cursor: pointer;
+}
+button:disabled, input:disabled, select:disabled {
+	cursor: default;
+	color: var(--border-color);
+}
+input:is([type=checkbox], [type=radio], [type=range]) {
+	accent-color: var(--accent-color);
+}
+select { appearance: none; }
+
+dialog {
+	box-sizing: border-box;
+	padding: 1em;
+	color: var(--color-fg);
+	background: var(--code-bg);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius);
+
+	&::backdrop { background: #0006; }
+	&, > form {
+		> :not(dialog) { margin: 0; }
+		> :not(dialog):not([hidden]) ~ :not(dialog):not([hidden]) { margin-top: 1em; }
+	}
+}
+
+table {
+	border-collapse: collapse;
+	th, td { border: var(--table-border); padding: .4em .6em; }
+	th { background: var(--table-head-color); }
+}
+pre, code, kbd, .mono { font-family: var(--font-mono); }
+pre { overflow: auto; }
+kbd {
+	padding: var(--kbd-padding);
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius);
+}
+img, video, svg { max-width: 100%; }
+[hidden] { display: none !important; }

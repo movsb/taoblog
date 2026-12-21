@@ -1,3 +1,6 @@
+@use "base";
+@use "config";
+
 // Match the canvas to pages that use a different body background.
 html:has(> body.admin.profile),
 html:has(> body.admin.editor),
@@ -10,6 +13,25 @@ html:has(> body.admin.login) {
 
 body.admin {
 	margin: 1em;
+
+	a {
+		color: inherit;
+		text-decoration: none;
+		text-underline-offset: auto;
+		transition: color .2s ease-out;
+
+		&:visited {
+			color: inherit;
+		}
+		&:hover {
+			color: var(--accent-color);
+			text-decoration: none;
+		}
+		&:focus-visible {
+			outline: 2px solid var(--accent-color);
+			outline-offset: 3px;
+		}
+	}
 
 	&.login {
 		input, button {
@@ -43,7 +65,52 @@ body.admin.profile {
 		color: rgb(from var(--color-fg) r g b / .7);
 		a { color: inherit; }
 	}
-	.profile-header { margin-bottom: 32px; }
+	.profile-header {
+		margin-bottom: 32px;
+		#theme-switch {
+			margin: 0;
+			padding: 0;
+			border: 0;
+			background: transparent;
+			font: inherit;
+			color: inherit;
+			cursor: pointer;
+			&:hover { color: var(--accent-color); }
+		}
+	}
+	#theme-menu {
+		position: fixed;
+		inset: auto;
+		margin: 0;
+		min-width: 9em;
+		padding: 4px;
+		border: 1px solid var(--border-color);
+		border-radius: 10px;
+		box-shadow: 0 6px 24px #0002;
+		background: var(--color-bg);
+		color: var(--color-fg);
+		font-size: .85em;
+
+		&:popover-open { display: flex; flex-direction: column; }
+		button {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 1em;
+			margin: 0;
+			padding: .3em .7em;
+			border: 0;
+			background: transparent;
+			font: inherit;
+			color: inherit;
+			text-align: left;
+			cursor: pointer;
+
+			&:hover, &:focus-visible { background: var(--code-bg); }
+			&:focus-visible { outline-offset: -2px; }
+			&[aria-checked=true]::after { content: "✓"; }
+		}
+	}
 	.profile-card {
 		display: flex;
 		align-items: center;
@@ -171,8 +238,8 @@ body.admin.profile {
 	.profile-footer {
 		margin-top: 28px;
 		padding-bottom: 16px;
-		> div { display: flex; align-items: center; gap: 24px; }
-		button { margin: 0; padding: 0; border: 0; font-size: inherit; color: inherit; line-height: inherit; &:hover { background: transparent; color: var(--accent-color); } }
+		> div { display: flex; align-items: center; flex-wrap: wrap; gap: 24px; }
+		button { margin: 0; padding: 0; border: 0; background: transparent; font-size: inherit; color: inherit; line-height: inherit; &:hover { color: var(--accent-color); } }
 	}
 	.visually-hidden {
 		position: absolute;

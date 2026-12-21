@@ -1,7 +1,4 @@
 {{define "footer"}}
-{{if .User.IsAdmin}}
-<div class="theme-switch"><button type="button" data-theme-switch="{{themeName}}">切换到 {{if eq themeName "paper"}}Blog{{else}}Paper{{end}} 主题</button></div>
-{{end}}
 	</div>
 	<footer class="colophon">
 		<span>© {{siteName}} · 已运行 {{siteDays}} 天</span>

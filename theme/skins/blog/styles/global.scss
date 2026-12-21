@@ -4,15 +4,13 @@
 	background-color: var(--selection-background-color);
 }
 
-// 开启 CJK 的自动加空白处理。
-//
-// https://x.com/yisibl/status/1979132340942041270
-// https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/text-autospace
-//
-// 目前多数浏览器基本只支持 normal，后期可以考虑 replace（自动替换多余的空格字符）。
-//
-// 另：不确定是否应该全局开启。textarea？code？pre？
-:root { text-autospace: normal; }
+:root {
+	font-size: var(--font-size);
+	font-size-adjust: var(--font-size-adjust);
+	font-family: var(--font-normal);
+	font-weight: normal;
+	line-height: var(--line-height-tight);
+}
 
 html, body {
 	color: var(--color-fg);
@@ -39,11 +37,6 @@ html, body {
 body {
 	margin: 0px auto;
 	padding: 0px;
-	font-size: var(--font-size);
-	font-size-adjust: var(--font-size-adjust);
-	font-family: var(--font-normal);
-	font-weight: normal;
-	line-height: var(--line-height-tight);
 
 	// 类似 GitHub 固定链接的长链接会使 Safari 表现异常，
 	// 但是火狐不会。比如：https://blog.twofei.com/911/
