@@ -1,5 +1,5 @@
 /**
- * @import * from '../dynamic/utils.js';
+ * @import * from '../../theme/share/auth/utils.js';
  */
 
 /** @type {HTMLImageElement} */

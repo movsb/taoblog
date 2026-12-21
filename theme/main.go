@@ -25,6 +25,7 @@ import (
 	"github.com/movsb/taoblog/service/modules/dynamic"
 	"github.com/movsb/taoblog/theme/data"
 	"github.com/movsb/taoblog/theme/modules/handle304"
+	_ "github.com/movsb/taoblog/theme/share/auth"
 	_ "github.com/movsb/taoblog/theme/share/search"
 	_ "github.com/movsb/taoblog/theme/share/twitter"
 	"github.com/movsb/taoblog/theme/share/variables"

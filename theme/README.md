@@ -15,7 +15,7 @@
 ## 主题独立性
 
 - Blog 和 Paper 各自维护完整的模板、页面布局、字体默认值、配色及静态资源，不互相引用模板、样式或字体文件，也不提供跨主题回退。
-- 前台共享搜索、评论及正文功能组件。后台在 admin 内独立管理模板与样式，仅复用公共功能组件和登录等公共脚本。组件通过 CSS 变量适配各自页面。
+- 前台共享搜索、评论及正文功能组件。后台在 admin 内独立管理模板、样式和后台专用脚本，仅复用公共功能组件和登录等公共脚本。组件通过 CSS 变量适配各自页面。
 - 字体、字号和配色的默认值由各主题决定，后台 `theme.variables` 中的非空设置追加在主题样式之后，覆盖两套主题对应的公共变量。标题也使用 `--font-normal`，代码使用 `--font-mono`，基础字号使用 `--font-size`。
 - 强调色、高亮色和文本选区色分别使用 `--accent-color`、`--highlight-color`、`--selection-background-color`。主题装饰色可以独立定义，不覆盖上述站点设置。
 - 每个主题同时提供明暗模式的背景和前景变量，供后台预览使用，无需借用另一主题的配色。
@@ -89,7 +89,7 @@
 | [搜索对话框](share/search/script.js) | 导航容器标记 `data-search-nav`，首次点击搜索菜单时由脚本创建弹窗，后续复用，无需模板输出弹窗 HTML。组件提供表单、结果列表及[完整默认样式](share/search/style.scss)，通过公共 CSS 变量适配皮肤配色。回车立即搜索，停止输入 1 秒后自动搜索，结果来自 `/v3/search/posts?search=…`。点击外部或按 Esc 关闭。普通点击导航内的 `a[href="/search"]` 打开对话框，修饰键点击保留默认行为。菜单由站点配置提供，不自动添加。`/search` 仅作为导航的弹窗触发地址，不再提供整页搜索 |
 | [归档排序](share/loaded/archive.js) | 容器使用 `data-post-sort`，列头使用 `data-sort`，可选 `id`、`title`、`date`、`page_view`、`comments`。点击同列切换方向，换列从升序开始 |
 | [长碎念](share/loaded/script.js) | 每条用 `data-tweet` 包裹正文和 `data-tweet-toggle` 控件。控件初始设为 `hidden`，`aria-controls` 指向该条正文的唯一 ID。公共样式隐藏标记为 `.tweet-overflow` 的子元素 |
-| [通行密钥登录](../admin/dynamic/login.js) | 使用 `<button type="button" data-login-reload>登录</button>`，成功后刷新当前页。需要更新昵称或跳转时，改用 `if (await TaoBlog.login()) { … }`，不要同时绑定两种行为 |
+| [通行密钥登录](share/auth/login.js) | 使用 `<button type="button" data-login-reload>登录</button>`，成功后刷新当前页。需要更新昵称或跳转时，改用 `if (await TaoBlog.login()) { … }`，不要同时绑定两种行为 |
 
 登录成功时公共脚本给 `body` 添加 `signed-in` 并返回 `true`。取消或失败返回 `false`，取消不弹窗。后台恢复会话时可传入 `{user_id: id}`。
 

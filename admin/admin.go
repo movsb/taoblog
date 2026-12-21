@@ -35,6 +35,7 @@ import (
 	"github.com/movsb/taoblog/service/modules/dynamic"
 	"github.com/movsb/taoblog/theme/modules/handle304"
 	"github.com/movsb/taoblog/theme/modules/sass"
+	_ "github.com/movsb/taoblog/theme/share/auth"
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 )
@@ -44,13 +45,6 @@ import (
 //go:embed statics templates dynamic/*.js dynamic/style.css
 var _embed embed.FS
 var _dynamicRoot = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join("dynamic"))
-
-func init() {
-	dynamic.RegisterInit(`admin`, func(mod *dynamic.Module) {
-		mod.WithRoots(nil, nil, utils.Must1(fs.Sub(_embed, `dynamic`)), _dynamicRoot)
-		mod.WithScripts(`cookies.js`, `utils.js`, `script.js`, `login.js`)
-	})
-}
 
 type LoginData struct {
 	Name string
@@ -131,6 +125,25 @@ func (a *Admin) handleWebAuthn(w http.ResponseWriter, r *http.Request) {
 // fs 可以传 nil，表示使用 embed 文件系统。
 func (a *Admin) Handler() http.Handler {
 	m := http.NewServeMux()
+
+	m.HandleFunc("GET /script.js", func(w http.ResponseWriter, r *http.Request) {
+		root := utils.Must1(fs.Sub(_embed, "dynamic"))
+		if version.DevMode() {
+			root = _dynamicRoot
+		}
+		var script bytes.Buffer
+		mod := version.Time
+		for _, name := range []string{"utils.js", "script.js", "session.js"} {
+			script.Write(utils.Must1(fs.ReadFile(root, name)))
+			script.WriteByte('\n')
+			if info, err := fs.Stat(root, name); err == nil && info.ModTime().After(mod) {
+				mod = info.ModTime()
+			}
+		}
+		handle304.MustRevalidate(w)
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		http.ServeContent(w, r, "script.js", mod, bytes.NewReader(script.Bytes()))
+	})
 
 	m.HandleFunc("GET /style.css", func(w http.ResponseWriter, r *http.Request) {
 		root := utils.Must1(fs.Sub(_embed, "dynamic"))
@@ -238,7 +251,8 @@ func (a *Admin) getRoot(w http.ResponseWriter, r *http.Request) {
 
 func (a *Admin) loadTemplates() {
 	funcs := template.FuncMap{
-		"adminStyleURL": func() string { return a.prefixed("style.css") },
+		"adminStyleURL":  func() string { return a.prefixed("style.css") },
+		"adminScriptURL": func() string { return a.prefixed("script.js") },
 	}
 	a.templates = utils.NewTemplateLoader(a.tmplFS, funcs, nil)
 }

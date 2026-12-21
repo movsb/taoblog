@@ -1,3 +1,26 @@
+async function checkTaskListItems(id, isPost, modified, checks, unchecks) {
+	let path = `/v3/${isPost?'posts':'comments'}/${id}/tasks:check`;
+	let body = {
+		modification_time: modified,
+		checks: checks,
+		unchecks: unchecks,
+	};
+	let rsp = await fetch(path, {
+		method: 'PATCH',
+		headers: {
+			'Content-Type': 'application/json',
+		},
+		body: JSON.stringify(body),
+	});
+	if (!rsp.ok) {
+		let exception = await rsp.text();
+		try { exception = JSON.parse(exception); }
+		catch {}
+		throw exception;
+	}
+	return await rsp.json();
+}
+
 // 文章编号目前来自于两个地方：
 // <article id="xxx">
 // TaoBlog.post_id = 1;
@@ -64,11 +87,10 @@ document.addEventListener('DOMContentLoaded', function() {
 			return;
 		}
 
-		const api = new PostManagementAPI();
 		let checks = [], unchecks = [];
 		willCheck ? checks.push(position) : unchecks.push(position);
 		try {
-			let updated = await api.checkTaskListItems(id, isPost, obj.modified, checks, unchecks);
+			let updated = await checkTaskListItems(id, isPost, obj.modified, checks, unchecks);
 			obj.modified = updated.modification_time;
 			if (willCheck) {
 				listItem.classList.add('checked');

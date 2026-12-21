@@ -104,7 +104,7 @@ test('登录成功更新状态，取消不弹窗，其他错误提示且不刷�
 		let click, reloads = 0, alerts = 0;
 		const classes = new Set();
 		const button = {addEventListener(event, callback) { click = callback; }};
-		load('../admin/dynamic/login.js', {
+		load('./share/auth/login.js', {
 			TaoBlog: {}, DOMException,
 			WebAuthn: class { async login() { if (error) throw error; } },
 			location: {reload() { reloads++; }},
@@ -147,4 +147,25 @@ test('同步先预览，确认后才发出发布请求', async () => {
 	assert.deepEqual(requests, [['/v3/posts/10:previewForTwitter', 'GET']]);
 	await confirm.click();
 	assert.deepEqual(requests[1], ['/v3/posts/10:publishToTwitter', 'POST']);
+});
+
+test('前台任务更新无需后台文章 API，保留文章和评论请求格式', async () => {
+	const requests = [];
+	const context = {
+		document: {addEventListener() {}},
+		async fetch(url, options) {
+			requests.push([url, JSON.parse(options.body)]);
+			return {ok: true, json: async () => ({modification_time: 123})};
+		},
+	};
+	load('../service/modules/renderers/task_list/script.js', context);
+	for (const isPost of [true, false]) {
+		const result = await context.checkTaskListItems(10, isPost, 100, [2], [3]);
+		assert.equal(result.modification_time, 123);
+	}
+	assert.deepEqual(requests, [
+		['/v3/posts/10/tasks:check', {modification_time: 100, checks: [2], unchecks: [3]}],
+		['/v3/comments/10/tasks:check', {modification_time: 100, checks: [2], unchecks: [3]}],
+	]);
+	assert.equal(context.PostManagementAPI, undefined);
 });

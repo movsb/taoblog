@@ -1,37 +1,4 @@
-/**
- * @typedef {{}} TaoBlog
- */
-
-__TaoBlog.prototype.parseCookies = function() {
-	const entries = [];
-	for (const part of document.cookie.split(';')) {
-		const cookie = part.trim();
-		const separator = cookie.indexOf('=');
-		if (separator <= 0) { continue; }
-		try {
-			entries.push([
-				decodeURIComponent(cookie.slice(0, separator)),
-				decodeURIComponent(cookie.slice(separator + 1)),
-			]);
-		} catch {
-			// 单个 Cookie 编码异常时，仍继续解析其他 Cookie。
-		}
-	}
-	return Object.fromEntries(entries);
-}
-__TaoBlog.prototype.getUserID = function() {
-	const id = Number(TaoBlog.parseCookies()['taoblog.user_id'] || 0);
-	return Number.isSafeInteger(id) && id > 0 ? id : 0;
-};
-__TaoBlog.prototype.getNickname = function() {
-	return TaoBlog.parseCookies()['taoblog.nickname'] || '';
-};
-
-if (TaoBlog.getUserID() > 0) {
-	document.addEventListener('DOMContentLoaded', ()=>{
-		document.body.classList.add('signed-in');
-	}, {once: true});
-}
+const adminBaseURL = new URL(".", document.currentScript.src);
 
 // 页面重新激活后检查会话，确认失效时才提示登录。
 let checkingSession = false;
@@ -40,9 +7,9 @@ function onPageActive() {
 	clearTimeout(sessionCheckTimer);
 	sessionCheckTimer = null;
 	const canCheck = () => document.visibilityState === 'visible'
-		&& location.pathname.startsWith('/admin/')
-		&& !location.pathname.startsWith('/admin/login')
-		&& !location.pathname.startsWith('/admin/logout');
+		&& location.pathname.startsWith(adminBaseURL.pathname)
+		&& !location.pathname.startsWith(new URL('login', adminBaseURL).pathname)
+		&& !location.pathname.startsWith(new URL('logout', adminBaseURL).pathname);
 	if (!canCheck() || checkingSession) { return; }
 
 	// 触发得太快容易导致登录界面被频繁弹出，等页面稳定后再检查。
@@ -54,7 +21,7 @@ function onPageActive() {
 		try {
 			// 当前登录的用户ID，如果没有登录，则为0。
 			const userID = TaoBlog.getUserID();
-			const response = await fetch('/admin/session', { cache: 'no-store' });
+			const response = await fetch(new URL('session', adminBaseURL), { cache: 'no-store' });
 			let badSession = response.status === 401;
 			if (!badSession) {
 				if (!response.ok) {
