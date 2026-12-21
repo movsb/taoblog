@@ -192,13 +192,6 @@ export class PostFormUI {
 			}, 500);
 		});
 
-		this.elemStatus.addEventListener('change', ()=> {
-			let value = this.elemStatus.value;
-			let p = this._form.querySelector('p.status');
-			p.classList.remove('status-public', 'status-private', 'status-partial', 'status-draft');
-			p.classList.add('status-'+value);
-		});
-
 		this.elemSetACL.addEventListener('click', (e)=>{
 			e.stopPropagation();
 			e.preventDefault();
@@ -227,52 +220,7 @@ export class PostFormUI {
 
 		window.addEventListener('beforeunload', (e)=>{ return this.beforeUnload(e); });
 
-		let lastCategoryIndex = this.elemCategory.selectedIndex;
-		this.elemCategory.addEventListener('change', (e) => {
-			const value = e.target.value;
-			if (value == '-1') {
-				this.elemNewCatDialog.showModal();
-			} else {
-				lastCategoryIndex = e.target.selectedIndex;
-				// console.log('选择分类：', lastCategoryIndex);
-			}
-		});
-		this.elemNewCatDialog.addEventListener('close',()=>{
-			this.elemCategory.selectedIndex = lastCategoryIndex;
-			console.log('新建分类对话框关闭：', lastCategoryIndex);
-		});
-		this.elemNewCatDialog.querySelector('.cancel').addEventListener('click', (e)=> {
-			e.preventDefault();
-			console.log('新建分类对话框取消');
-			this.elemNewCatDialog.close();
-		});
-		this.elemNewCatDialog.querySelector('form').addEventListener('submit', async (e)=> {
-			console.log('新建分类对话框提交');
-			e.stopPropagation();
-			e.preventDefault();
-
-			try {
-				let cat = await PostManagementAPI.createCategory({
-					name: this.elemNewCatDialog.querySelector('input[name=name]').value.trim(),
-				});
-
-				const option = document.createElement('option');
-				option.value = cat.id;
-				option.innerText = cat.name;
-
-				this.elemCategory.insertBefore(
-					option,
-					this.elemCategory.querySelector('.insert-before'),
-				);
-				lastCategoryIndex = option.index
-
-				this.elemNewCatDialog.close();
-				return;
-			} catch(e) {
-				alert('创建分类失败：' + e);
-				return;
-			}
-		})
+		this._bindCategoryMenu();
 
 		const currentPost = TaoBlog.posts[TaoBlog.post_id];
 		console.log(currentPost);
@@ -469,6 +417,106 @@ export class PostFormUI {
 			document.querySelector('#notes-save-status').textContent = b ? '正在保存…' : '已保存';
 			if (TaoBlog.notebookPane) { window.parent.postMessage({ type: 'notebook-dirty', id: TaoBlog.post_id, dirty: b }, window.location.origin); }
 		}
+	}
+
+	_bindCategoryMenu() {
+		const trigger = this.elemCategory;
+		const menu = this._saveDialog.querySelector('#category-menu');
+		const options = menu.querySelector('.category-options');
+		const dialog = this.elemNewCatDialog;
+		const form = dialog.querySelector('form');
+		let selected;
+		function select(option) {
+			selected?.setAttribute('aria-checked', 'false');
+			selected = option;
+			selected.setAttribute('aria-checked', 'true');
+			trigger.value = option.value;
+			trigger.querySelector('span').textContent = option.textContent;
+		}
+		for (const option of options.children) {
+			option.setAttribute('aria-checked', 'false');
+			if (option.value === trigger.value) { selected = option; }
+		}
+		select(selected || options.firstElementChild);
+
+		function position() {
+			const rect = trigger.getBoundingClientRect();
+			const below = window.innerHeight - rect.bottom;
+			const above = below < 260 && rect.top > below;
+			menu.style.width = rect.width + 'px';
+			menu.style.left = rect.left + 'px';
+			menu.style.top = above ? 'auto' : rect.bottom + 4 + 'px';
+			menu.style.bottom = above ? window.innerHeight - rect.top + 4 + 'px' : 'auto';
+			menu.style.maxHeight = Math.min(320, (above ? rect.top : below) - 12) + 'px';
+		}
+		trigger.addEventListener('click', position);
+		trigger.addEventListener('keydown', event => {
+			if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+				event.preventDefault();
+				trigger.click();
+			}
+		});
+		menu.addEventListener('toggle', event => {
+			if (event.newState === 'open') {
+				window.addEventListener('resize', position);
+				this._saveDialog.addEventListener('scroll', position);
+				selected.focus();
+			} else {
+				window.removeEventListener('resize', position);
+				this._saveDialog.removeEventListener('scroll', position);
+			}
+		});
+		menu.addEventListener('keydown', event => {
+			if (event.key === 'Tab') { menu.hidePopover(); return; }
+			const items = [...menu.querySelectorAll('button')];
+			const index = items.indexOf(event.target);
+			const next = {
+				ArrowDown: (index + 1) % items.length,
+				ArrowUp: (index + items.length - 1) % items.length,
+				Home: 0,
+				End: items.length - 1,
+			}[event.key];
+			if (next === undefined) { return; }
+			event.preventDefault();
+			items[next].focus();
+		});
+		menu.addEventListener('click', event => {
+			const item = event.target.closest('button');
+			if (!item) { return; }
+			menu.hidePopover();
+			trigger.focus();
+			if (options.contains(item)) {
+				select(item);
+			} else {
+				form.reset();
+				dialog.showModal();
+			}
+		});
+		dialog.querySelector('.cancel').addEventListener('click', () => dialog.close());
+		form.addEventListener('submit', async event => {
+			event.preventDefault();
+			const submit = form.querySelector('[type=submit]');
+			if (submit.disabled) { return; }
+			submit.disabled = true;
+			try {
+				const cat = await PostManagementAPI.createCategory({
+					name: form.elements.namedItem('name').value.trim(),
+				});
+				const option = options.firstElementChild.cloneNode(false);
+				option.value = cat.id;
+				option.textContent = cat.name;
+				option.setAttribute('aria-checked', 'false');
+				options.append(option);
+				if (dialog.open) {
+					select(option);
+					dialog.close();
+				}
+			} catch (error) {
+				alert('创建分类失败：' + error);
+			} finally {
+				submit.disabled = false;
+			}
+		});
 	}
 
 	_bindSubmit() {
