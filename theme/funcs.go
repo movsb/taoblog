@@ -2,10 +2,10 @@ package theme
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"net/url"
-	"reflect"
 	"sync"
 	"time"
 
@@ -143,20 +143,8 @@ func (t *Theme) funcs() map[string]any {
 				`<span class="twitter-post-action" data-twitter-action><a href="#" data-twitter-post-id="%d">同步到推特</a></span>`, p.Post.Id))
 		},
 		`canSyncTwitterPost`: canSyncTwitterPost,
-		// TODO 这个函数好像已经没有存在的意义？
-		`strip`: func(obj any) (any, error) {
-			// user := auth.Context(d.Context).User
-			switch typed := obj.(type) {
-			case *data.Post:
-				return &proto.Post{
-					Id:       typed.Id,
-					Date:     typed.Date,
-					Modified: typed.Modified,
-					UserId:   typed.UserId,
-				}, nil
-			}
-			return "", fmt.Errorf(`不知道如何列集：%v`, reflect.TypeOf(obj).String())
-		},
+		"initPost":           func(p *data.Post) (template.HTML, error) { return postScript(p, true) },
+		"initTweet":          func(p *data.Post) (template.HTML, error) { return postScript(p, false) },
 		`comments`: func(d *data.Data) template.HTML {
 			switch typed := d.Data.(type) {
 			case *data.PostData:
@@ -179,4 +167,21 @@ func (t *Theme) funcs() map[string]any {
 			return ``
 		},
 	}
+}
+
+// 只向客户端提供评论和任务列表需要的字段。评论初始化时会同步读取这段数据。
+func postScript(p *data.Post, single bool) (template.HTML, error) {
+	payload, err := json.Marshal(&proto.Post{
+		Id: p.Id, Date: p.Date, Modified: p.Modified, UserId: p.UserId,
+	})
+	if err != nil {
+		return "", err
+	}
+	var buf bytes.Buffer
+	fmt.Fprintf(&buf, "<script>\nTaoBlog.posts[\"%d\"] = %s;\n", p.Id, payload)
+	if single {
+		fmt.Fprintf(&buf, "TaoBlog.post_id = +\"%d\";\n", p.Id)
+	}
+	buf.WriteString("</script>")
+	return template.HTML(buf.String()), nil
 }

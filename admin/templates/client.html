@@ -42,7 +42,7 @@
 {{ else }}
 <header>
 	<div class="sitename">{{.SiteName}}</div>
-	<div class="nickname">{{.Nickname}}</div>
+	<div class="nickname" data-login-reload>{{.Nickname}}</div>
 </header>
 <div>
 	<form method="post">
@@ -56,20 +56,5 @@
 </div>
 {{ end }}
 </div>
-<script>
-document.querySelector('.nickname').addEventListener('click', async () => {
-	try {
-		let wa = new WebAuthn();
-		await wa.login();
-		location.reload();
-	} catch(e) {
-		if (e instanceof DOMException && ["NotAllowedError", "AbortError"].includes(e.name)) {
-			console.log('已取消操作。');
-			return;
-		}
-		alert(e);
-	}
-});
-</script>
 </body>
 </html>

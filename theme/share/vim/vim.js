@@ -181,18 +181,8 @@ document.addEventListener('DOMContentLoaded', function() {
 	const edit = document.querySelector('.edit-button > a');
 	if (edit) { vim.bind('e', edit.click.bind(edit)); }
 
-	vim.bind('a', async ()=>{
-		try {
-			let wa = new WebAuthn();
-			await wa.login();
-			location.reload();
-		} catch(e) {
-			if (e instanceof DOMException && ["NotAllowedError", "AbortError"].includes(e.name)) {
-				console.log('已取消操作。');
-				return;
-			}
-			alert(e);
-		}
+	vim.bind('a', async () => {
+		if (await TaoBlog.login()) location.reload();
 	});
 
 	vim.bind('n', () => {

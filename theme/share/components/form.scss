@@ -1,0 +1,7 @@
+input[type=datetime-local], input[type=text], input[type=password], input[type=email], input[type=url], textarea {
+	box-sizing: border-box;
+}
+
+input[type=checkbox], input[type=range], input[type=radio] {
+	color-scheme: light dark;
+}

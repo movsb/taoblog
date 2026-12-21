@@ -71,19 +71,7 @@ function onPageActive() {
 			// 请求期间可能切换了页面、标签页或登录用户，不使用过时的结果提示登录。
 			if (!canCheck() || TaoBlog.getUserID() !== userID) { return; }
 			if (badSession) {
-				// 登录状态无效，提示用户重新登录。
-				try {
-					let wa = new WebAuthn();
-					// BUG: cookie过期后，连同user_id也会一起删除，还是会提示所有用户列表。
-					await wa.login({user_id: userID});
-				} catch(e) {
-					if (e instanceof DOMException && ["NotAllowedError", "AbortError"].includes(e.name)) {
-						console.log('已取消操作。');
-						return;
-					}
-					alert(e);
-				}
-				return;
+				await TaoBlog.login({user_id: userID});
 			}
 		} catch (error) {
 			// 网络、服务端或响应格式异常时，暂时无法验证登录状态。

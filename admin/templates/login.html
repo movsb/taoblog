@@ -38,18 +38,7 @@ function redirect(to) {
 	<p><a style="color: inherit; font-size: 80%; cursor: pointer;" onclick="toggleOthers();">使用密码登录</a></p>
 	<script>
 		async function webauthn() {
-			try {
-				let wa = new WebAuthn();
-				await wa.login();
-				// alert('登录成功。');
-				redirect();
-			} catch(e) {
-				if (e instanceof DOMException && ["NotAllowedError", "AbortError"].includes(e.name)) {
-					console.log('已取消操作。');
-					return;
-				}
-				alert(e);
-			}
+			if (await TaoBlog.login()) redirect();
 		}
 		function toggleOthers() {
 			let form = document.getElementsByClassName('alts')[0];

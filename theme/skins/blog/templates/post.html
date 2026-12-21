@@ -1,10 +1,7 @@
 {{define "custom_header"}}
 <base href="/{{.Data.Post.ID}}/">
 {{- tmplOpenGraph $.Data.Post -}}
-<script>
-TaoBlog.posts["{{.Data.Post.Id}}"] = {{strip .Data.Post}};
-TaoBlog.post_id = +"{{.Data.Post.Id}}";
-</script>
+{{initPost .Data.Post}}
 {{end -}}
 
 {{- $dot:=. -}}
@@ -90,7 +87,7 @@ TaoBlog.post_id = +"{{.Data.Post.Id}}";
 
 {{define "custom_footer"}}
 {{if canSyncTwitterPost $}}
-<dialog id="twitter-post-dialog">
+<dialog id="twitter-post-dialog" data-twitter-dialog>
 	<h3>同步到推特</h3>
 	<textarea data-twitter-preview readonly aria-label="推特内容预览"></textarea>
 	<div data-twitter-media class="twitter-post-media"></div>
@@ -100,11 +97,5 @@ TaoBlog.post_id = +"{{.Data.Post.Id}}";
 		<button type="button" data-twitter-confirm class="confirm">确认同步</button>
 	</form>
 </dialog>
-<script>
-	TaoBlog.bindTwitterPost(
-		document.querySelector('[data-twitter-action] [data-twitter-post-id]'),
-		document.getElementById('twitter-post-dialog')
-	);
-</script>
 {{end}}
 {{end}}

@@ -57,6 +57,46 @@
 
 ## 交互约定
 
-- 归档表格使用 `data-post-sort` 和列上的 `data-sort`，渲染后调用 `TaoBlog.bindPostSort(table)`。
-- 长碎念使用 `data-tweet` 包裹正文和 `data-tweet-toggle` 按钮，按钮的 `aria-controls` 指向正文 ID。公共样式负责隐藏被标记为 `.tweet-overflow` 的子元素。
-- 推特同步仅在允许同步时调用 `TaoBlog.bindTwitterPost(action, dialog)`。对话框通过 `data-twitter-preview`、`data-twitter-media`、`data-twitter-error` 和 `data-twitter-confirm` 指定控件。
+### 文章、碎念和评论
+
+页面先同步加载 `/script.js`，再调用模板函数。以下函数直接输出完整的脚本标签，调用处无需再包一层 `<script>`。如果脚本使用 `async` 或 `defer`，后面的内联初始化可能先执行。
+
+| 模板函数 | 位置和作用 |
+|---|---|
+| `{{initPost .Data.Post}}` | 单篇文章或单条碎念的 `custom_header` 中调用一次。注册文章并设置当前编号 `TaoBlog.post_id` |
+| `{{initTweet $p}}` | 碎念列表的循环中，每条调用一次。注册该条数据，保留当前编号不变 |
+| `{{comments $}}` | 单篇页的 `article` 内、正文之后调用。传入根数据，在 `DOMContentLoaded` 前同步初始化评论 |
+
+[模板函数](funcs.go) 只向 `TaoBlog.posts` 写入编号、发表时间、修改时间和作者编号，供评论和任务列表读取。不要把整篇文章对象写入脚本。
+
+### 自动绑定的控件
+
+以下行为在 `DOMContentLoaded` 时按属性绑定。模板只需输出对应标记。
+
+| 功能 | 标记及行为 |
+|---|---|
+| [搜索](share/search/script.js) | `<form data-search action="/search">` 内使用 `<input name="q">`。URL 中的 `q` 非空时回填。在输入框上增加 `data-search-focus` 可同时聚焦 |
+| [归档排序](share/loaded/archive.js) | 容器使用 `data-post-sort`，列头使用 `data-sort`，可选 `id`、`title`、`date`、`page_view`、`comments`。点击同列切换方向，换列从升序开始 |
+| [长碎念](share/loaded/script.js) | 每条用 `data-tweet` 包裹正文和 `data-tweet-toggle` 控件。控件初始设为 `hidden`，`aria-controls` 指向该条正文的唯一 ID。公共样式隐藏标记为 `.tweet-overflow` 的子元素 |
+| [通行密钥登录](../admin/dynamic/login.js) | 使用 `<button type="button" data-login-reload>登录</button>`，成功后刷新当前页。需要更新昵称或跳转时，改用 `if (await TaoBlog.login()) { … }`，不要同时绑定两种行为 |
+
+登录成功时公共脚本给 `body` 添加 `signed-in` 并返回 `true`。取消或失败返回 `false`，取消不弹窗。后台恢复会话时可传入 `{user_id: id}`。
+
+### 推特同步
+
+单篇碎念页用 `{{twitterPostActionHTML $}}` 输出操作入口。仅在 `{{if canSyncTwitterPost $}}` 内渲染一个 `<dialog data-twitter-dialog>`。已同步的碎念仅显示外链。
+
+[同步脚本](share/twitter/script.js) 从入口读取 `data-twitter-post-id` 并核对当前文章编号。对话框需包含只读文本框 `data-twitter-preview`、媒体容器 `data-twitter-media`、错误提示 `data-twitter-error` 和 `type="button"` 的确认按钮 `data-twitter-confirm`。打开时只生成预览，确认后才发布。取消按钮可放在 `method="dialog"` 的表单中。
+
+[对话框样式](share/twitter/style.scss) 定义媒体网格、预览尺寸和换行。皮肤可自行设置弹窗宽度、配色和间距。
+
+### 公共展示规则
+
+- [表单兼容规则](share/components/form.scss) 统一文本及日期时间输入框的盒模型，让复选框、单选框和滑块适应明暗模式。控件颜色、间距和焦点外观由皮肤控制。
+- [加载图标](share/components/loading.scss) 通过 `.icon-loading::before` 显示。操作结束时移除该类，控件仍应提供文字说明。
+- [媒体规则](share/components/media.scss) 限制媒体宽度、保持比例，并处理实况照片和 `.entry object.pdf`。居中、圆角和夜间亮度由皮肤决定。
+- [代码规则](share/components/code.scss) 保留 `pre > code` 中的空白并避免自动断词。字体、配色和装饰由皮肤决定。
+
+### 验证
+
+在项目根目录运行 `node --test theme/interactions.test.mjs` 检查交互。测试使用模拟的登录和同步请求。按项目流程生成资源后，运行 `GOEXPERIMENT=simd go test ./theme/... ./admin ./service/modules/dynamic` 检查模板和资源加载。

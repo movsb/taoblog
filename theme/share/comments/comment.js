@@ -873,22 +873,8 @@ class CommentManager {
 			this.preview.setError('预览失败：' + e);
 		}
 	}
-	// TODO 登录功能从评论中移除。
-	// 因为文章也是可以在登录后展示编辑按钮的。
-	// 登录操作不再仅限于评论区。
 	async login() {
-		try {
-			let wa = new WebAuthn();
-			await wa.login();
-			document.body.classList.add('signed-in');
-			this.updateLoginName();
-		} catch(e) {
-			if (e instanceof DOMException && ["NotAllowedError", "AbortError"].includes(e.name)) {
-				console.log('已取消操作。');
-				return;
-			}
-			alert(e);
-		}
+		if (await TaoBlog.login()) this.updateLoginName();
 	}
 	async logout() {
 		try {

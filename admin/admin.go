@@ -48,7 +48,7 @@ func init() {
 	dynamic.RegisterInit(`admin`, func(mod *dynamic.Module) {
 		mod.WithRoots(nil, nil, utils.Must1(fs.Sub(_embed, `dynamic`)), _dynamicRoot)
 		mod.WithStyles(`style.css`)
-		mod.WithScripts(`cookies.js`, `utils.js`, `script.js`)
+		mod.WithScripts(`cookies.js`, `utils.js`, `script.js`, `login.js`)
 	})
 }
 
