@@ -20,7 +20,7 @@ func TestIndependentThemes(t *testing.T) {
 			for _, dev := range []bool{false, true} {
 				pages, assets := def.files(dev)
 				// 仅检查磁盘和嵌入文件，不在测试中开启监听。
-				site := &Theme{cfg: config.DefaultConfig()}
+				site := &Theme{name: name, cfg: config.DefaultConfig()}
 				funcs := site.funcs()
 				funcs["authorName"] = func(*data.Post) string { return "作者" }
 				site.templates = utils.NewTemplateLoader(struct{ fs.FS }{pages}, funcs, nil)

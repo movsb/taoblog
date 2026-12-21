@@ -1,0 +1,56 @@
+{{define "custom_header"}}{{end}}
+{{define "custom_footer"}}{{end}}
+{{render "header" .}}
+{{with .Data.Tops}}
+<section><h2>置顶文章</h2>
+	{{range .}}<a class="note" href="{{.Link}}">{{.StatusString}}{{.Title}}</a>{{end}}
+</section>
+{{end}}
+<section>
+	<div class="section-head"><h2>近期文章</h2><a href="/posts">全部文章 ↗</a></div>
+	<div class="stories">
+		{{range .Data.Posts}}
+		<a class="story" href="{{.Link}}">
+			<span>{{.StatusString}}{{.Title}}</span>
+			<small>
+				<time>{{.ShortDateString}}</time>
+				{{if .Comments}}<span>{{.Comments}} 条评论</span>{{end}}
+			</small>
+		</a>
+		{{end}}
+	</div>
+</section>
+<section class="notes">
+	<div class="section-head"><h2>近期碎念</h2><a href="/tweets">全部碎念 ↗</a></div>
+	{{range .Data.Tweets}}
+	<a class="note" href="{{.Link}}"><span>{{.StatusString}}{{.Title}}</span><time>{{.ShortDateString}}</time></a>
+	{{end}}
+</section>
+<section class="replies">
+	<h2>近期评论</h2>
+	{{range .Data.Comments}}
+		{{$post := .Post}}
+		{{range .Comments}}
+		<a class="note" href="/{{$post.ID}}/#comment-{{.Id}}"><span><b>{{.Author}}</b>　{{.Content}}</span><small>{{$post.Title}}</small></a>
+		{{end}}
+	{{else}}暂无评论{{end}}
+</section>
+{{ if or .User.IsAdmin .User.IsGuest }}
+<div class="status">
+	<h2>服务状态</h2>
+	<ul id="status-list">
+		<li>网站状态：建站于{{ siteSince }}，已运行{{ siteDays }}天。</li>
+		{{ with .Data }}
+		<li>博客归档：文章数：{{.PostCount}}，页面数：{{.PageCount}}，评论数：{{.CommentCount}}。</li>
+		{{ end }}
+		{{ with .Info }}
+			{{ with .ExpiryStatus }}<li>{{.}}</li>{{ end }}
+			{{ with .BackupStatus }}<li>{{.}}</li>{{ end }}
+			{{ with .StorageStatus }}<li>{{.}}</li>{{ end }}
+			{{ with .SystemStatus }}<li>{{.}}</li>{{ end }}
+		{{ end }}
+	</ul>
+</div>
+{{ end }}
+
+{{ render "footer" . }}

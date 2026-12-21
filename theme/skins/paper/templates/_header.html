@@ -1,0 +1,21 @@
+{{define "header"}}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{sitePageTitle $}}</title>
+	<link rel="stylesheet" href="/style.css?theme={{themeName}}">
+	<script src="/script.js?theme={{themeName}}"></script>
+	{{render "custom_header" .}}
+</head>
+<body class="{{.BodyClass}}">
+<div id="wrapper">
+	<header id="header">
+		<div class="content">
+			<h1 class="sitename"><a href="/">{{siteName}}</a></h1>
+			<ol class="nav" data-search-nav>{{menus}}</ol>
+		</div>
+	</header>
+	<div id="content" class="{{.Kind}}">
+{{end}}

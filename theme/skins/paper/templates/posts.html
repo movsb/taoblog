@@ -1,0 +1,28 @@
+{{render "header" .}}
+{{with .Data}}
+<h1>文章归档</h1>
+<p class="summary">{{.PostCount}} 篇文章 · {{.PageCount}} 个页面 · {{.CommentCount}} 条评论 · {{.ViewCount}} 次浏览</p>
+<table class="archive" data-post-sort>
+	<thead>
+		<tr>
+			<th data-sort="id"><button>编号</button></th>
+			<th data-sort="title"><button>标题</button></th>
+			<th data-sort="date"><button>发表日期</button></th>
+			<th data-sort="page_view"><button>浏览</button></th>
+			<th data-sort="comments"><button>评论</button></th>
+		</tr>
+	</thead>
+	<tbody>
+		{{range .Posts}}
+		<tr>
+			<td>{{.ID}}</td>
+			<td><a href="{{.Link}}">{{.StatusString}}{{.Title}}</a></td>
+			<td>{{.ShortDateString}}</td>
+			<td>{{.PageView}}</td>
+			<td>{{.Comments}}</td>
+		</tr>
+		{{end}}
+	</tbody>
+</table>
+{{end}}
+{{render "footer" .}}

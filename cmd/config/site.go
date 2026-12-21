@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/movsb/taoblog/modules/globals"
@@ -61,13 +62,27 @@ func DefaultSiteConfig() SiteConfig {
 }
 
 type ThemeConfig struct {
+	Name      ThemeName            `json:"name" yaml:"name"`
 	Variables ThemeVariablesConfig `json:"variables" yaml:"variables"`
 }
 
 func DefaultThemeConfig() ThemeConfig {
 	return ThemeConfig{
+		Name:      "blog",
 		Variables: DefaultThemeVariablesConfig(),
 	}
+}
+
+type ThemeName string
+
+func (ThemeName) CanSave() {}
+
+func (c *ThemeName) BeforeSet(_ Segments, obj any) error {
+	name := obj.(ThemeName)
+	if name != "" && name != "blog" && name != "paper" {
+		return fmt.Errorf("未知主题：%s", name)
+	}
+	return nil
 }
 
 type ThemeVariablesConfig struct {

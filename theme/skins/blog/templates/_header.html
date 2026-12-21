@@ -5,8 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
 <title>{{ sitePageTitle $ }}</title>
-<link rel="stylesheet" type="text/css" href="/style.css">
-<script src="/script.js"></script>
+<link rel="stylesheet" type="text/css" href="/style.css?theme={{themeName}}">
+<script src="/script.js?theme={{themeName}}"></script>
 {{- render "custom_header" . }}
 </head>
 <body class="{{ $.BodyClass }}">

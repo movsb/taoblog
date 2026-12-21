@@ -45,6 +45,7 @@ func (t *Theme) funcs() map[string]any {
 	}
 
 	return map[string]any{
+		"themeName": func() string { return t.name },
 		// https://githut.com/golang/go/issues/14256
 		"raw": func(s string) template.HTML {
 			return template.HTML(s)

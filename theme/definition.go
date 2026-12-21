@@ -7,6 +7,7 @@ import (
 	"github.com/movsb/taoblog/modules/utils/dir"
 	"github.com/movsb/taoblog/theme/modules/sass"
 	"github.com/movsb/taoblog/theme/skins/blog"
+	"github.com/movsb/taoblog/theme/skins/paper"
 )
 
 // 每个主题独立提供全部模板和静态资源。开发模式从源目录读取。
@@ -18,7 +19,8 @@ type definition struct {
 }
 
 var definitions = map[string]definition{
-	"blog": {root: blog.Root, source: blog.SourceRelativeDir, scss: true, homeCategories: true},
+	"paper": {root: paper.Root, source: paper.SourceRelativeDir},
+	"blog":  {root: blog.Root, source: blog.SourceRelativeDir, scss: true, homeCategories: true},
 }
 
 func (def definition) files(dev bool) (templates, statics fs.FS) {

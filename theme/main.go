@@ -37,7 +37,8 @@ import (
 var _initScript []byte
 
 type Theme struct {
-	ctx context.Context
+	ctx  context.Context
+	name string
 
 	homeCategories bool
 	tmplFS         fs.FS
@@ -59,13 +60,22 @@ type Theme struct {
 }
 
 func New(ctx context.Context, devMode bool, cfg *config.Config, service proto.TaoBlogServer, impl service.ToBeImplementedByRpc, searcher proto.SearchServer, userManager *auth.UserManager, authFrontend *auth.Auth) *Theme {
-	def := definitions["blog"]
+	name := string(cfg.Theme.Name)
+	if _, ok := definitions[name]; !ok {
+		name = "blog"
+	}
+	return newNamed(ctx, name, devMode, cfg, service, impl, searcher, userManager, authFrontend)
+}
+
+func newNamed(ctx context.Context, name string, devMode bool, cfg *config.Config, service proto.TaoBlogServer, impl service.ToBeImplementedByRpc, searcher proto.SearchServer, userManager *auth.UserManager, authFrontend *auth.Auth) *Theme {
+	def := definitions[name]
 	tmplFS, rootFS := def.files(devMode)
 	if devMode {
 		def.watchStyles()
 	}
 
 	t := &Theme{
+		name:           name,
 		homeCategories: def.homeCategories,
 		ctx:            ctx,
 
@@ -213,7 +223,7 @@ func (t *Theme) lastPostTime304Handler(h http.Handler) http.Handler {
 		ac := user.Context(r.Context())
 		h3 := handle304.New(nil,
 			handle304.WithNotModified(time.Unix(int64(info.LastPostedAt), 0)),
-			handle304.WithEntityTag(version.GitCommit, dynamic.ModTime(), info.LastPostedAt, ac.User.ID),
+			handle304.WithEntityTag(t.name, version.GitCommit, dynamic.ModTime(), info.LastPostedAt, ac.User.ID),
 		)
 		if h3.Match(w, r) {
 			return
@@ -243,7 +253,7 @@ func (t *Theme) post304Handler(w http.ResponseWriter, r *http.Request, p *proto.
 	ac := user.Context(r.Context())
 	h3 := handle304.New(nil,
 		handle304.WithNotModified(time.Unix(int64(p.Modified), 0)),
-		handle304.WithEntityTag(version.GitCommit, dynamic.ModTime(), p.Modified, p.LastCommentedAt, ac.User.ID),
+		handle304.WithEntityTag(t.name, version.GitCommit, dynamic.ModTime(), p.Modified, p.LastCommentedAt, ac.User.ID),
 	)
 	if h3.Match(w, r) {
 		return h3, true

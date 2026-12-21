@@ -1,0 +1,8 @@
+{{render "header" .}}
+<h1>{{range .Data.Names}}#{{.}} {{end}}</h1>
+<ul class="tag-posts">
+	{{range .Data.Posts}}
+	<li><a href="{{.Link}}">{{.StatusString}}{{.Title}}</a><time>{{.ShortDateString}}</time></li>
+	{{end}}
+</ul>
+{{render "footer" .}}

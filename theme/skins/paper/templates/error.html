@@ -1,0 +1,9 @@
+{{render "header" .}}
+<section id="error">
+	<h1>{{.Data.Message}}</h1>
+	<a href="/">返回首页</a>
+	{{if .User.IsGuest}}
+	<button type="button" data-login-reload>登录</button>
+	{{end}}
+</section>
+{{render "footer" .}}

@@ -52,7 +52,6 @@ import (
 	twitter_sync "github.com/movsb/taoblog/service/modules/twitter"
 	"github.com/movsb/taoblog/setup/migration"
 	"github.com/movsb/taoblog/theme"
-	"github.com/movsb/taoblog/theme/modules/canonical"
 	theme_fs "github.com/movsb/taoblog/theme/modules/fs"
 	"github.com/movsb/taorm"
 	"google.golang.org/grpc"
@@ -392,9 +391,7 @@ func (s *Server) createAdmin(ctx context.Context, cfg *config.Config, theService
 }
 
 func (s *Server) createTheme(ctx context.Context, cfg *config.Config, mux *http.ServeMux) {
-	theme := theme.New(ctx, version.DevMode(), cfg, s.Main(), s.Main(), s.Main(), s.Auth(), s.authFrontend)
-	canon := canonical.New(theme, s.Main())
-	mux.Handle(`/`, canon)
+	mux.Handle(`/`, theme.NewHandler(ctx, version.DevMode(), cfg, s.Main(), s.Main(), s.Main(), s.Auth(), s.authFrontend))
 }
 
 func (s *Server) sendNotify(title, message string) {
