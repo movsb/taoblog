@@ -3,7 +3,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ sitePageTitle $ }}</title>
 <link rel="stylesheet" type="text/css" href="/style.css?theme={{themeName}}">
 <script src="/script.js?theme={{themeName}}"></script>
@@ -11,18 +11,15 @@
 </head>
 <body class="{{ $.BodyClass }}">
 <div id="wrapper">
-    <!-- 头部开始 -->
-	{{ if $.ShowHeader }}
-    <header id="header">
-        <div class="content">
-			<h1 class="sitename"><a href="/">{{ siteName }}</a></h1>
-			<ol class="nav" data-search-nav>
-				{{menus}}
-			</ol>
-        </div>
+	{{if $.ShowHeader}}
+	<header id="header">
+		<div class="content">
+			<h1 class="sitename"><a href="/">{{siteName}}</a></h1>
+			<nav aria-label="主导航">
+				<ul class="nav" data-search-nav>{{menus}}</ul>
+			</nav>
+		</div>
 	</header>
-	{{ end }}
-
-	<!-- 头部结束 -->
+	{{end}}
 	<div id="content" class="{{$.Kind}}">
 {{end}}

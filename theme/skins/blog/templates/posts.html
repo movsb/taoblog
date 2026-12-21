@@ -1,18 +1,18 @@
 {{ render "header" . }}
-<h1 style="text-align:center">全部文章列表</h1>
+<h1>全部文章列表</h1>
 <div class="summary">
 {{ with .Data }}
 文章：{{.PostCount}}<span class=sep></span>页面：{{.PageCount}}<span class=sep></span>评论：{{.CommentCount}}<span class=sep></span>浏览：{{.ViewCount}}
 {{ end }}
 </div>
-<table data-post-sort>
+<table class="archive" data-post-sort>
 <thead>
 <tr>
-<th data-sort="id" class=id width="55px">编号</th>
-<th data-sort="title" class=title>标题</th>
-<th data-sort="date" class=date width="135px">发表日期</th>
-<th data-sort="page_view" class=page_view width="55px">浏览量</th>
-<th data-sort="comments" class=comments width="55px">评论数</th>
+<th data-sort="id" class=id><button type="button">编号</button></th>
+<th data-sort="title" class=title><button type="button">标题</button></th>
+<th data-sort="date" class=date><button type="button">发表日期</button></th>
+<th data-sort="page_view" class=page_view><button type="button">浏览量</button></th>
+<th data-sort="comments" class=comments><button type="button">评论数</button></th>
 </tr>
 </thead>
 <tbody>
@@ -29,29 +29,4 @@
 </table>
 {{ render "footer" . }}
 
-{{define "custom_header"}}
-<style>
-table {
-    width: 100%;
-    text-align: center;
-}
-td:nth-child(2) {
-    white-space: nowrap;
-    text-align: left;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 0px;
-}
-@media screen and (max-width: 600px) {
-    tr>*:nth-child(3), tr>*:nth-child(4),tr>*:nth-child(5) {
-        display: none;
-    }
-}
-.summary {
-    text-align: center;
-}
-.summary .sep {
-    margin: 0 1em 0 1em;
-}
-</style>
-{{end}}
+{{define "custom_header"}}{{end}}

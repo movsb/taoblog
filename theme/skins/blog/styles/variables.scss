@@ -68,7 +68,7 @@ $max_width:       850px;
 --table-head-color:         #fafafafa;
 --table-border:             1px solid var(--border-color);
 --blockquote-color-bg:      var(--code-bg);
---header-color :            black;
+--header-color :            var(--color-bg);
 }
 }
 
@@ -84,6 +84,10 @@ $max_width:       850px;
 --table-head-color:         #0a0a0ad0;
 --table-border:             1px solid var(--border-color);
 --blockquote-color-bg:      var(--code-bg);
---header-color :            transparent;
+--header-color :            var(--color-bg);
 }
+}
+
+:root {
+	--blog-muted: rgb(from var(--color-fg) r g b / .65);
 }

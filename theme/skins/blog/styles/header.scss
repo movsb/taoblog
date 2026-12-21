@@ -1,91 +1,42 @@
-/* 头部 */
-
-#header .content {
-	max-width: var(--max-width);
-}
-body.wide #header .content {
-	max-width: unset;
-}
-
 #header {
-    .content {
-        min-width: 200px;
-        margin: auto;
-        padding: 2em 1em 0;
-        overflow: hidden;
-		position: relative;
+	border-bottom: 1px solid var(--border-color);
 
-        .sitename {
-            margin: 0px;
-            color: white;
-            font-size: 2em;
-
-            a {
-                color: inherit;
-                &:hover {
-                    text-decoration: none;
-                    color: var(--accent-color);
-                }
-                &:focus {
-                    outline: 0;
-                }
-            }
-        }
-
-        .nav {
-			margin: 0;
-			padding-left: 0px;
-			list-style: none;
-			display: flex;
-			gap: .5em;
-            a {
-                transition: all 0.2s;
-                text-decoration: none;
-                color: inherit;
-
-                &:visited {
-                    color: inherit;
-                }
-
-                &:focus {
-                    outline: 0;
-                }
-
-                &:active {
-                    color: inherit;
-                }
-
-                &:hover {
-                    color: var(--accent-color);
-                }
-            }
-
-			> li {
-				color: #A0A0A0;
-				line-height: 2;
-			}
-        }
+	.content {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: .6em 2em;
+		max-width: var(--max-width);
+		margin: auto;
+		padding: 1.6em 1em 1.1em;
 	}
-}
-
-@media screen and (max-width: 500px) {
-	#header {
-		.content {
-			text-align: center;
-		}
-		.nav {
-			li:first-child {
-				margin-left: auto;
-			}
-			li:last-child {
-				margin-right: auto;
-			}
+	.sitename {
+		margin: 0;
+		font-size: 1.35em;
+		font-weight: 600;
+		letter-spacing: -.04em;
+		a { color: var(--title-fg); text-decoration: none; }
+	}
+	.nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .25em 1.2em;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		font-size: .88em;
+		a {
+			color: var(--blog-muted);
+			text-decoration: none;
+			&:hover { color: var(--accent-color); }
 		}
 	}
 }
+body.wide #header .content { max-width: none; }
 
-@media screen and (min-width: 501px) {
-	#header .content .nav li:first-child {
-		margin-left: auto;
-	}
+@media (max-width: 560px) {
+	#header .content { padding: 1.2em 1em 1em; gap: .6em 1em; }
+	#header nav { width: 100%; }
+	#header .nav { gap: .3em 1.2em; }
 }
