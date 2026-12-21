@@ -29,7 +29,6 @@ type Data struct {
 	//
 	//  - *HomeData
 	//  - *PostData
-	//  - *SearchData
 	//  - *PostsData
 	//  - *TagData
 	//  - *TweetsData

@@ -34,7 +34,6 @@ func TestIndependentThemes(t *testing.T) {
 					"post":   &data.PostData{Post: post},
 					"tweets": &data.TweetsData{Tweets: posts},
 					"tag":    &data.TagData{Posts: posts},
-					"search": &data.SearchData{},
 					"error":  &data.ErrorData{Message: "测试错误"},
 				} {
 					d := &data.Data{User: &user.User{User: &models.User{ID: 42}}, Data: sample}
@@ -57,8 +56,12 @@ func TestIndependentThemes(t *testing.T) {
 					if page == "error" && !strings.Contains(buf.String(), "data-login-reload") {
 						t.Fatal("访客登录入口缺失")
 					}
-					if page == "search" && !strings.Contains(buf.String(), "data-search") {
-						t.Fatal("搜索框未绑定")
+					if name == "blog" && page == "home" {
+						for _, attr := range []string{"data-search-nav"} {
+							if strings.Count(buf.String(), attr) != 1 {
+								t.Fatalf("搜索组件标记 %s 缺失或重复", attr)
+							}
+						}
 					}
 					if page == "post" || page == "tweets" {
 						checkPostScript(t, buf.String(), page == "post")

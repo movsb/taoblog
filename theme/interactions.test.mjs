@@ -19,11 +19,70 @@ test('搜索回填只在指定时聚焦，空查询保留输入值', () => {
 		const input = {value: '原值', hasAttribute: name => name === 'data-search-focus' && focus, focus() { focused = true; }};
 		load('./share/search/script.js', {
 			URLSearchParams, location: {search},
-			document: {addEventListener: onReady, querySelectorAll: () => [input]},
+			document: {addEventListener: onReady, querySelector: () => null, querySelectorAll: selector => selector.startsWith('form') ? [input] : []},
 		});
 		assert.equal(input.value, value);
 		assert.equal(focused, focus && value !== '原值');
 	}
+});
+
+test('搜索菜单只拦截普通点击，无关键词也能打开对话框', () => {
+	let click;
+	let opened = 0;
+	let injected = 0;
+	const handlers = {};
+	const listen = (event, fn) => handlers[event] = fn;
+	const input = {value: '', select() {}, addEventListener: listen};
+	const form = {elements: {q: input}, addEventListener: listen};
+	const results = {replaceChildren() {}};
+	const dialog = {
+		showModal() { opened++; },
+		querySelector: selector => selector.startsWith('form') ? form : results,
+		addEventListener: listen,
+	};
+	let timer;
+	const requests = [];
+	load('./share/search/script.js', {
+		URLSearchParams, AbortController, location: {search: ''},
+		setTimeout(fn, ms) { assert.equal(ms, 1000); timer = fn; },
+		clearTimeout() { timer = null; },
+		fetch(url, {signal}) {
+			requests.push({url, signal});
+			return new Promise(() => {});
+		},
+		document: {
+			addEventListener: onReady,
+			createElement: tag => tag === 'template' ? {content: {firstElementChild: dialog}} : {},
+			body: {append() { injected++; }},
+			querySelectorAll: selector => selector === '[data-search-nav] a[href="/search"]'
+				? [{setAttribute() {}, addEventListener(event, fn) { assert.equal(event, 'click'); click = fn; }}]
+				: [],
+		},
+	});
+	click({button: 0, metaKey: true});
+	click({button: 1});
+	assert.equal(opened, 0);
+	assert.equal(injected, 0);
+	let prevented = false;
+	click({button: 0, preventDefault() { prevented = true; }});
+	assert.equal(prevented, true);
+	assert.equal(opened, 1);
+	click({button: 0, preventDefault() {}});
+	assert.equal(injected, 1);
+	input.value = 'go';
+	handlers.input({isComposing: true});
+	assert.equal(timer, null);
+	handlers.compositionend({});
+	timer();
+	assert.equal(requests[0].url, '/v3/search/posts?search=go');
+	input.value = 'go test';
+	handlers.input({});
+	assert.equal(requests[0].signal.aborted, true);
+	handlers.submit({preventDefault() {}});
+	assert.equal(timer, null);
+	assert.equal(requests[1].url, '/v3/search/posts?search=go+test');
+	handlers.close();
+	assert.equal(requests[1].signal.aborted, true);
 });
 
 test('归档同列切换方向，换列恢复升序，保留其余参数', () => {

@@ -89,8 +89,6 @@ func New(ctx context.Context, devMode bool, cfg *config.Config, service proto.Ta
 
 	m := t.specialMux
 
-	m.HandleFunc(`GET /search`, t.querySearch)
-
 	m.Handle(`GET /posts`, t.lastPostTime304HandlerFunc(t.queryPosts))
 	m.Handle(`GET /tweets`, t.lastPostTime304HandlerFunc(t.queryTweets))
 
@@ -200,11 +198,6 @@ func (t *Theme) QueryHome(w http.ResponseWriter, req *http.Request) error {
 	d := data.NewDataForHome(req.Context(), t.service, t.impl, t.homeCategories)
 	t.executeTemplate(`home.html`, w, d)
 	return nil
-}
-
-func (t *Theme) querySearch(w http.ResponseWriter, r *http.Request) {
-	d := data.NewDataForSearch(r.Context(), t.service, t.searcher, r)
-	t.executeTemplate(`search.html`, w, d)
 }
 
 ////////////////////////////////////////////////////////////////////////////////

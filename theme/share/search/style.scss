@@ -1,0 +1,61 @@
+dialog[data-search-dialog] {
+	box-sizing: border-box;
+	width: min(20rem, 92vw);
+	padding: .75rem;
+
+	> form[data-search] > input {
+		box-sizing: border-box;
+		width: 100%;
+		height: 2rem;
+		line-height: 1.4;
+		padding: 0 .6rem;
+		font-size: 1rem;
+
+		&:focus {
+			border-color: var(--accent-color);
+		}
+	}
+
+	> form + ul[data-search-results] {
+		margin-top: .5rem;
+		padding: 0;
+		list-style: none;
+		height: min(20rem, 50dvh);
+		overflow-y: auto;
+		overflow-wrap: anywhere;
+
+		li {
+			padding: .5rem;
+			line-height: 1.5;
+			font-size: .9rem;
+
+			& + li {
+				border-top: 1px solid var(--border-color);
+			}
+		}
+
+		a {
+			display: block;
+			text-decoration: none;
+		}
+
+		small {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			overflow: hidden;
+			color: var(--color-fg);
+			opacity: .75;
+		}
+
+		mark {
+			background: transparent;
+			color: var(--accent-color);
+			font-weight: bold;
+		}
+	}
+
+	&::backdrop {
+		background: #0006;
+	}
+}

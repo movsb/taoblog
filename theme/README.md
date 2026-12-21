@@ -5,10 +5,10 @@
 ## 新增主题
 
 - 在 `skins/<主题名>/` 下创建独立的 Go 包，提供 `templates/` 和 `statics/`，在 `definition.go` 的 `definitions` 中登记嵌入文件系统和源目录。使用 `//go:embed statics templates/*` 包含以下划线开头的模板。
-- 独立实现首页、文章、归档、碎念、标签、搜索和错误页。当前主题不会回退到其他主题的文件。
+- 独立实现首页、文章、归档、碎念、标签和错误页。当前主题不会回退到其他主题的文件。
 - 入口样式为 `statics/style.css`。使用 Sass 的主题设置 `scss` 并提供生成命令。开发时监听 `styles/style.scss`，正式构建前运行项目的生成步骤。
 - 首页需要分类分组时设置 `homeCategories`，用户设置仍然生效。
-- `/style.css` 和 `/script.js` 会合并当前主题资源、公共功能组件和站点配置。公共交互通过行为属性绑定，主题自行决定标签和样式。
+- `/style.css` 和 `/script.js` 会合并当前主题资源、公共功能组件和站点配置。公共交互通过行为属性绑定。独立功能组件可通过模板函数输出完整结构，皮肤决定放置位置和外观。
 
 ## 样式归属
 
@@ -76,6 +76,7 @@
 | 功能 | 标记及行为 |
 |---|---|
 | [搜索](share/search/script.js) | `<form data-search action="/search">` 内使用 `<input name="q">`。URL 中的 `q` 非空时回填。在输入框上增加 `data-search-focus` 可同时聚焦 |
+| [搜索对话框](share/search/script.js) | 导航容器标记 `data-search-nav`，首次点击搜索菜单时由脚本创建弹窗，后续复用，无需模板输出弹窗 HTML。组件提供表单、结果列表及[完整默认样式](share/search/style.scss)，通过公共 CSS 变量适配皮肤配色。回车立即搜索，停止输入 1 秒后自动搜索，结果来自 `/v3/search/posts?search=…`。点击外部或按 Esc 关闭。普通点击导航内的 `a[href="/search"]` 打开对话框，修饰键点击保留默认行为。菜单由站点配置提供，不自动添加。`/search` 仅作为导航的弹窗触发地址，不再提供整页搜索 |
 | [归档排序](share/loaded/archive.js) | 容器使用 `data-post-sort`，列头使用 `data-sort`，可选 `id`、`title`、`date`、`page_view`、`comments`。点击同列切换方向，换列从升序开始 |
 | [长碎念](share/loaded/script.js) | 每条用 `data-tweet` 包裹正文和 `data-tweet-toggle` 控件。控件初始设为 `hidden`，`aria-controls` 指向该条正文的唯一 ID。公共样式隐藏标记为 `.tweet-overflow` 的子元素 |
 | [通行密钥登录](../admin/dynamic/login.js) | 使用 `<button type="button" data-login-reload>登录</button>`，成功后刷新当前页。需要更新昵称或跳转时，改用 `if (await TaoBlog.login()) { … }`，不要同时绑定两种行为 |

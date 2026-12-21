@@ -65,28 +65,13 @@ body.wide #header .content {
 				line-height: 2;
 			}
         }
-
-		.search {
-			input {
-				color: #fff6;
-				background-color: transparent;
-				border-color: #a9a9a933;
-				width: 120px;
-			}
-		}
-    }
+	}
 }
 
 @media screen and (max-width: 500px) {
-    #header {
+	#header {
 		.content {
 			text-align: center;
-		}
-		.search {
-			margin: .5em;
-			input::placeholder {
-				text-align: center;
-			}
 		}
 		.nav {
 			li:first-child {
@@ -100,18 +85,7 @@ body.wide #header .content {
 }
 
 @media screen and (min-width: 501px) {
-    #header {
-        .content {
-            .search {
-				position: absolute;
-				right: 1em;
-				top: 2.5em;
-            }
-			.nav {
-				li:first-child {
-					margin-left: auto;
-				}
-			}
-        }
-    }
+	#header .content .nav li:first-child {
+		margin-left: auto;
+	}
 }
