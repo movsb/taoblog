@@ -18,7 +18,6 @@ type GroupedPosts struct {
 
 type HomeData struct {
 	Tops     []*Post // 置顶文章列表。
-	Shared   []*Post // 分享文章列表。
 	Posts    []*Post
 	Tweets   []*Post
 	Comments []*LatestCommentsByPost
@@ -57,22 +56,6 @@ func NewDataForHome(ctx context.Context, service proto.TaoBlogServer, impl servi
 		for _, p := range topPosts {
 			pp := newPost(p)
 			home.Tops = append(home.Tops, pp)
-		}
-
-		sharedPosts := utils.Must1(service.ListPosts(ctx,
-			&proto.ListPostsRequest{
-				Limit:     10,
-				OrderBy:   "date DESC",
-				Kinds:     []string{`post`, `tweet`},
-				Ownership: proto.Ownership_OwnershipShared,
-				GetPostOptions: &proto.GetPostOptions{
-					WithLink:       proto.LinkKind_LinkKindRooted,
-					ContentOptions: co.For(co.HomeLatestPosts),
-				},
-			})).Posts
-		for _, p := range sharedPosts {
-			pp := newPost(p)
-			home.Shared = append(home.Shared, pp)
 		}
 
 		if settings.GroupPostsByCategory {
