@@ -1,5 +1,11 @@
 @use "variables";
 
+#content.home {
+	a, li::marker {
+		color: inherit;
+	}
+}
+
 #latest-comment-list, #latest-tweet-list {
 	.comment-list {
 		padding-left: 0;
@@ -28,7 +34,7 @@
 
 @media screen and (max-width: variables.$max_width) {
 	#latest-comment-list, .post-list, #status-list, #all-posts, #all-tweets {
-		padding-left: 1em;
+		padding-left: 1.2em;
 	}
 }
 
