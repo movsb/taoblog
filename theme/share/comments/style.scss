@@ -45,8 +45,8 @@ body.signed-in {
 
 /* 评论列表 */
 #comment-list {
-    list-style: none;
-	
+	list-style: none;
+
 	.comment-avatar {
 		float: left;
 		width: 48px;
@@ -70,7 +70,7 @@ body.signed-in {
 			white-space: pre-wrap;
 		}
 	}
-	
+
 	.comment-replies {
 		list-style: none;
 	}
@@ -91,7 +91,7 @@ body.signed-in {
 
 /* 评论功能区 */
 #comments .comment-func {
-    margin: 2em 1em;
+	margin: 2em 1em;
 	display: none;
 }
 #comments.no-comments {
@@ -294,12 +294,12 @@ li:target > .comment-content {
 #comment-list {
 	margin: 0;
 	padding: 0;
-	
+
 	.comment-li {
 		padding: 0;
 		padding-left: 1em;
 	}
-	
+
 	.comment-replies {
 		padding: 0;
 	}
@@ -312,7 +312,7 @@ li:target > .comment-content {
 			margin-bottom: .5em;
 		}
 	}
-	
+
 	.toolbar {
 		margin: .5em 0 1em 60px;
 	}

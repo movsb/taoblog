@@ -1,0 +1,29 @@
+// 正文组件通过容器查询适应文章宽度。
+article {
+	container-type: inline-size;
+}
+
+// 编辑器预览与发布后的段落缩进保持一致。
+.entry.auto-indent .content > p, #preview-container.auto-indent > p {
+	text-indent: 2em;
+}
+
+// 长碎念的展开状态由 share/loaded/script.js 控制。
+[data-tweet] .tweet-overflow {
+	display: none !important;
+}
+
+p > code {
+	white-space: pre-wrap;
+}
+
+.entry pre {
+	&.wrap { white-space: pre-wrap; }
+	&.no-wrap { white-space: pre; }
+}
+
+// 避免 iOS Safari 自动放大代码和表格中的文本。
+code, table {
+	text-size-adjust: 100%;
+	-webkit-text-size-adjust: 100%;
+}

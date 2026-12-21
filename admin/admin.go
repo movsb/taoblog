@@ -39,14 +39,16 @@ import (
 )
 
 //go:generate ../setup/scripts/build-editor.sh
-//go:embed statics templates dynamic
+//go:generate sass --style compressed --no-charset --no-source-map dynamic/style.scss dynamic/style.css
+//go:embed statics templates dynamic/*.js dynamic/style.css
 var _embed embed.FS
-var _root = utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))
+var _dynamicRoot = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join("dynamic"))
 
 func init() {
 	dynamic.RegisterInit(`admin`, func(mod *dynamic.Module) {
-		mod.WithRoots(nil, nil, _embed, _root)
-		mod.WithScripts(`dynamic/cookies.js`, `dynamic/utils.js`, `dynamic/script.js`)
+		mod.WithRoots(nil, nil, utils.Must1(fs.Sub(_embed, `dynamic`)), _dynamicRoot)
+		mod.WithStyles(`style.css`)
+		mod.WithScripts(`cookies.js`, `utils.js`, `script.js`)
 	})
 }
 

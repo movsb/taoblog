@@ -10,7 +10,7 @@ html:has(> body.admin.login) {
 
 body.admin {
 	margin: 1em;
-	
+
 	&.login {
 		input, button {
 			width: 100%;

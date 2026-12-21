@@ -70,12 +70,6 @@ h4 { font-size: 1.2em; }
 h5 { font-size: 1.1em; }
 h6 { font-size: 1.0em; }
 
-/* 不可选 */
-.no-sel {
-    user-select: none;
-    cursor: default;
-}
-
 a {
 	text-decoration: none;
 	color: var(--accent-color);
@@ -117,10 +111,6 @@ table {
 	margin: 1em 0px;
 	overflow: auto;
 
-	// 不仅是 <code>，<td> 里面的文本也有字体大小不一致的问题。
-	text-size-adjust: 100%;
-	-webkit-text-size-adjust: 100%;
-	
 	// 维斯百科的表格没有 <thead>，所以这里的判断并不是很严格。
 	// https://blog.twofei.com/1419/
 	// https://blog.twofei.com/1418/
@@ -192,15 +182,6 @@ dialog {
 			margin-top: 1em;
 		}
 	}
-}
-
-@keyframes spin {
-	from {transform:rotate(0deg);}
-	to {transform:rotate(360deg);}
-}
-
-@keyframes diminished-background-color {
-	to { background-color: #00000000; }
 }
 
 dl {

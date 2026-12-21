@@ -1,0 +1,60 @@
+ol, ul {
+	&.style-none {
+		list-style-type: none;
+		padding-left: 0;
+	}
+}
+
+.flex {
+	display: flex;
+}
+
+.bold {
+	font-weight: bold;
+}
+
+.border {
+	border: 1px solid var(--border-color);
+	border-radius: var(--border-radius);
+}
+
+.margin-0 {
+	margin: 0;
+}
+
+.padding-10 {
+	padding: 10px;
+}
+
+/* 不可选 */
+.no-sel {
+	user-select: none;
+	cursor: default;
+}
+
+@keyframes spin {
+	from {transform:rotate(0deg);}
+	to {transform:rotate(360deg);}
+}
+
+@keyframes diminished-background-color {
+	to { background-color: #00000000; }
+}
+
+.fg-black    { color: black; }
+.fg-blue     { color: blue; }
+.fg-green    { color: green; }
+.fg-aqua     { color: aqua; }
+.fg-red      { color: red; }
+.fg-magenta  { color: magenta; }
+.fg-yellow   { color: yellow; }
+.fg-white    { color: white; }
+
+.bg-black    { background-color: black; }
+.bg-blue     { background-color: blue; }
+.bg-green    { background-color: green; }
+.bg-aqua     { background-color: aqua; }
+.bg-red      { background-color: red; }
+.bg-magenta  { background-color: magenta; }
+.bg-yellow   { background-color: yellow; }
+.bg-white    { background-color: white; }

@@ -132,14 +132,6 @@ body:not(.wide) {
             font-family: inherit;
         }
 
-        &.wrap {
-            white-space: pre-wrap;
-        }
-
-        &.no-wrap {
-            white-space: pre;
-        }
-
         &.mono {
 			font-family: var(--font-mono);
         }
@@ -222,14 +214,7 @@ blockquote {
 	}
 }
 
-article {
-	container-type: inline-size;
-}
-
 .tweets {
-	.content > .tweet-overflow {
-		display: none !important;
-	}
 	article {
 		margin: 1em 0;
 		padding: 0 1em;
@@ -237,18 +222,6 @@ article {
 		border-radius: var(--border-radius);
 	}
 }
-
-// 自动段落缩进
-.entry.auto-indent .content > p, #preview-container.auto-indent > p {
-	text-indent: 2em;
-}
-
-// 预览的时候不限制媒体的显示尺寸，以方便设定缩放参数。
-// #preview-container {
-// 	iframe, img, svg, video {
-// 		max-width: unset;
-// 	}
-// }
 
 .pagination {
 	margin: 1em auto;
