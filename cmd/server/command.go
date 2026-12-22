@@ -46,6 +46,7 @@ func AddCommands(rootCmd *cobra.Command) {
 				WithCreateFirstPost(),
 				WithBackupTasks(true),
 				WithRSS(true),
+				WithCalDAV(),
 				WithMonitorCerts(true),
 				WithMonitorDomain(true, monitorDomainInitialDelay),
 				WithYearProgress(),

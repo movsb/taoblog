@@ -12,6 +12,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -41,6 +42,7 @@ import (
 	"github.com/movsb/taoblog/service/micros/auth"
 	"github.com/movsb/taoblog/service/micros/auth/client_login"
 	"github.com/movsb/taoblog/service/micros/auth/user"
+	"github.com/movsb/taoblog/service/micros/caldav"
 	micros_utils "github.com/movsb/taoblog/service/micros/utils"
 	"github.com/movsb/taoblog/service/models"
 	"github.com/movsb/taoblog/service/modules/cache"
@@ -96,6 +98,7 @@ type Server struct {
 	initYearProgress bool
 	initLiveCheck    bool
 	initReviewerTask bool
+	initCalDAV       bool
 
 	initMonitorDomain      bool
 	initMonitorDomainDelay bool
@@ -205,6 +208,9 @@ func (s *Server) Serve(ctx context.Context, testing bool, cfg *config.Config, re
 
 	s.createNotifyService(ctx, postsDB, cfg, serviceRegistrar)
 	s.createAuthServices(ctx, cfg, serviceRegistrar, postsDB)
+	if s.initCalDAV {
+		s.createCalDAVService(postsDB, mux)
+	}
 
 	fileCache := cache.NewFileCache(ctx, cacheDB)
 	s.createMainServices(ctx, postsDB, cfg, serviceRegistrar, cancel, filesStore, fileCache, rc, mux)
@@ -385,6 +391,7 @@ func (s *Server) createAdmin(ctx context.Context, cfg *config.Config, theService
 		s.authFrontend, s.clientLoginService,
 		prefix, cfg.Site.GetHome, cfg.Site.GetName,
 		admin.WithWebAuthnHandler(s.authFrontend.GetWebAuthnHandler),
+		admin.WithCalDAV(s.initCalDAV),
 	)
 
 	mux.Handle(prefix, a.Handler())
@@ -517,6 +524,20 @@ func (s *Server) createUtilsService(ctx context.Context, cfg *config.Config, fil
 	}))
 
 	s.utils = micros_utils.New(ctx, sr, options...)
+}
+
+func (s *Server) createCalDAVService(db *taorm.DB, mux *http.ServeMux) {
+	caldav.New(db, `/v3/dav/`, func(ctx context.Context, username, password string) (int64, error) {
+		id, err := strconv.Atoi(username)
+		if err != nil || id <= user.SystemID {
+			return 0, fmt.Errorf(`无效的 CalDAV 用户名`)
+		}
+		u, err := s.userManager.GetUserByPassword(ctx, id, password)
+		if err != nil {
+			return 0, err
+		}
+		return u.ID, nil
+	}).Register(mux)
 }
 
 func (s *Server) createAuthServices(ctx context.Context, cfg *config.Config, sr grpc.ServiceRegistrar, db *taorm.DB) {

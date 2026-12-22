@@ -63,10 +63,59 @@
 				<button type="button" class="edit-account-field"><span class="action-label">编辑</span><span class="visually-hidden">邮箱</span></button>
 			</form>
 			<div class="setting-row"><div><h3>通行密钥</h3><p>已注册 <span id="passkey-count">{{ len .PublicKeys }}</span> 个，用于安全登录</p></div><button onclick="register()" type="button">添加</button></div>
-			<div class="setting-row calendar-row"><div><h3><label for="calendar-url">日历订阅</label></h3><p>在日历应用中订阅博客动态</p><input id="calendar-url" type="url" value="{{ .CalendarURL }}" readonly></div><button id="copy-calendar" type="button">复制链接</button></div>
+			{{if .CalDAVURL}}
+			<div class="setting-row"><div><h3>提醒事项</h3><p>在 iPhone 上同步待办清单</p></div><button type="button" id="open-caldav-guide" aria-haspopup="dialog" aria-controls="caldav-dialog">查看说明</button></div>
+			{{end}}
+			<div class="setting-row"><div><h3>日历订阅</h3><p>在日历应用中订阅博客动态</p></div><button type="button" id="open-calendar-guide" aria-haspopup="dialog" aria-controls="calendar-dialog">查看说明</button></div>
 		</div>
 		<p id="profile-status" role="status" aria-live="polite"></p>
 	</dialog>
+	<dialog id="calendar-dialog" class="setup-guide" aria-labelledby="calendar-heading">
+		<header class="account-dialog-header"><h2 id="calendar-heading">在 iPhone 上订阅日历</h2><button type="button" id="close-calendar-guide" aria-label="关闭日历订阅说明" title="关闭">×</button></header>
+		<p class="guide-intro">在「日历」App 中查看博客动态，订阅内容会自动更新。</p>
+		<div class="calendar-address">
+			<label for="calendar-url">订阅地址</label>
+			<div class="guide-copy-field">
+				<input id="calendar-url" type="url" value="{{.CalendarURL}}" readonly spellcheck="false">
+				<button type="button" data-guide-copy="calendar-url" aria-label="复制订阅地址">复制</button>
+			</div>
+			<p data-copy-status role="status" aria-live="polite"></p>
+		</div>
+		<ol class="guide-steps">
+			<li>复制上方订阅地址，在 iPhone「日历」App 中轻点底部的「日历」。</li>
+			<li>选择「添加日历」→「添加订阅日历」，粘贴订阅地址，然后轻点「查找」或「订阅」。</li>
+			<li>确认日历名称和账户后完成添加，并在日历列表中勾选这个订阅。</li>
+		</ol>
+		<a class="guide-help" href="https://support.apple.com/zh-cn/guide/iphone/iph3d1110d4/ios" target="_blank" rel="noopener noreferrer">查看 Apple 设置说明 ↗</a>
+	</dialog>
+	{{if .CalDAVURL}}
+	<dialog id="caldav-dialog" class="setup-guide" aria-labelledby="caldav-heading">
+		<header class="account-dialog-header"><h2 id="caldav-heading">在 iPhone 上使用提醒事项</h2><button type="button" id="close-caldav-guide" aria-label="关闭提醒事项说明" title="关闭">×</button></header>
+		<p class="guide-intro">将待办清单同步到 iPhone 自带的「提醒事项」。</p>
+		<div class="caldav-setup">
+			<div class="caldav-credentials">
+				<label for="caldav-url">服务器 / 账户 URL</label>
+				<div class="guide-copy-field">
+					<input id="caldav-url" type="url" value="{{.CalDAVURL}}" readonly spellcheck="false">
+					<button type="button" data-guide-copy="caldav-url" aria-label="复制服务器地址">复制</button>
+				</div>
+				<label for="caldav-username">用户名</label>
+				<div class="guide-copy-field">
+					<input id="caldav-username" type="text" value="{{.User.ID}}" readonly spellcheck="false">
+					<button type="button" data-guide-copy="caldav-username" aria-label="复制用户名">复制</button>
+				</div>
+				<p class="caldav-password">密码：你的博客登录密码</p>
+				<p data-copy-status role="status" aria-live="polite"></p>
+			</div>
+			<ol class="guide-steps">
+				<li>在 iPhone「设置」中进入「App」→「提醒事项」→「提醒事项账户」，选择「添加账户」→「其他」→「添加 CalDAV 账户」。</li>
+				<li>填写服务器地址、用户名和密码，说明可填「{{.Name}}」。如需高级设置，开启「使用 SSL」，并将账户 URL 设为此处的服务器地址。</li>
+				<li>保存并打开该账户的「提醒事项」开关，然后在「提醒事项」App 中为这个账户新建列表，即可添加待办。</li>
+			</ol>
+		</div>
+		<a class="guide-help" href="https://support.apple.com/zh-cn/guide/iphone/iph8739025dd/ios" target="_blank" rel="noopener noreferrer">查看 Apple 设置说明 ↗</a>
+	</dialog>
+	{{end}}
 	<footer class="profile-footer">
 		<a href="/">返回博客</a>
 		<div><button onclick="switchUser()" type="button">切换账号</button><a href="logout">退出登录</a></div>

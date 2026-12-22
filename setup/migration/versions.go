@@ -996,3 +996,7 @@ func v76(posts, files, cache *taorm.DB) {
 	saved_at INTEGER NOT NULL
 );`)
 }
+
+func v77(posts, files, cache *taorm.DB) {
+	_initSQL(posts, `caldav.sql`)
+}

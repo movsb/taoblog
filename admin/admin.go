@@ -71,6 +71,7 @@ type Admin struct {
 	userManager     *auth.UserManager
 	authFrontend    *auth.Auth
 	clientLogin     *client_login.ClientLoginService
+	caldavEnabled   bool
 }
 
 func NewAdmin(cfg *config.Config, gateway *gateway.Gateway, management proto.ManagementServer, svc proto.TaoBlogServer, userManager *auth.UserManager, authFrontend *auth.Auth, clientLogin *client_login.ClientLoginService, prefix string, getHome func() string, getName func() string, options ...Option) *Admin {
@@ -355,6 +356,7 @@ type ProfileData struct {
 
 	ThemeName   config.ThemeName
 	CalendarURL string
+	CalDAVURL   string
 }
 
 // 输出的是 ID，不是 PublicKey。目前只作展示使用。
@@ -378,6 +380,10 @@ func (a *Admin) getProfile(w http.ResponseWriter, r *http.Request) {
 		User:        user.Context(r.Context()).User,
 		CalendarURL: settings.CalendarUrl,
 		ThemeName:   a.cfg.Theme.Name,
+	}
+	if a.caldavEnabled {
+		home := utils.Must1(urlpkg.Parse(a.cfg.Site.GetHome()))
+		d.CalDAVURL = home.ResolveReference(&urlpkg.URL{Path: `/v3/dav/`}).String()
 	}
 	a.executeTemplate(w, `profile.html`, &d)
 }

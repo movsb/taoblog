@@ -160,18 +160,35 @@ document.querySelector('.avatar-button').addEventListener('click', () => {
 	};
 	file.click();
 });
-document.getElementById('copy-calendar').addEventListener('click', async () => {
-	const input = document.getElementById('calendar-url');
-	const status = document.getElementById('profile-status');
-	try {
-		await navigator.clipboard.writeText(input.value);
-		status.textContent = '日历订阅链接已复制。';
-	} catch (e) {
-		input.focus();
-		input.select();
-		status.textContent = '无法自动复制，请复制已选中的链接。';
-	}
-});
+for (const name of ['calendar', 'caldav']) {
+	const dialog = document.getElementById(`${name}-dialog`);
+	if (!dialog) continue;
+	document.getElementById(`open-${name}-guide`).addEventListener('click', () => {
+		dialog.querySelector('[data-copy-status]').textContent = '';
+		dialog.inert = true;
+		try {
+			dialog.showModal();
+		} finally {
+			dialog.inert = false;
+		}
+	});
+	document.getElementById(`close-${name}-guide`).addEventListener('click', () => dialog.close());
+}
+
+for (const button of document.querySelectorAll('[data-guide-copy]')) {
+	button.addEventListener('click', async () => {
+		const input = document.getElementById(button.dataset.guideCopy);
+		const status = button.closest('dialog').querySelector('[data-copy-status]');
+		try {
+			await navigator.clipboard.writeText(input.value);
+			status.textContent = button.getAttribute('aria-label').replace('复制', '') + '已复制。';
+		} catch {
+			input.focus();
+			input.select();
+			status.textContent = '请复制已选中的内容。';
+		}
+	});
+}
 
 const themeSwitch = document.getElementById('theme-switch');
 const themeMenu = document.getElementById('theme-menu');

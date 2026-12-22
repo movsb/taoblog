@@ -87,13 +87,13 @@ func createDatabase(path string) *sql.DB {
 // 会自动创建管理员用户。
 // TODO 移除用户创建。
 func initPosts(db *sql.DB) {
-	_initSQL(db, `posts.sql`)
+	tdb := taorm.NewDB(db)
+	_initSQL(tdb, `posts.sql`)
 
 	now := int32(time.Now().Unix())
 
-	tdb := taorm.NewDB(db)
-
 	tdb.MustTxCall(func(tx *taorm.DB) {
+		_initSQL(tx, `caldav.sql`)
 		tx.Model(&models.Option{
 			Name:  `db_ver`,
 			Value: fmt.Sprint(MaxVersionNumber()),
@@ -130,14 +130,14 @@ func initPosts(db *sql.DB) {
 }
 
 func initFiles(db *sql.DB) {
-	_initSQL(db, `files.sql`)
+	_initSQL(taorm.NewDB(db), `files.sql`)
 }
 
 func initCache(db *sql.DB) {
-	_initSQL(db, `cache.sql`)
+	_initSQL(taorm.NewDB(db), `cache.sql`)
 }
 
-func _initSQL(db *sql.DB, file string) {
+func _initSQL(db *taorm.DB, file string) {
 	var err error
 	fp, err := setup_data.Root.Open(file)
 	if err != nil {
@@ -150,9 +150,7 @@ func _initSQL(db *sql.DB, file string) {
 		panic(err)
 	}
 
-	tdb := taorm.NewDB(db)
-
-	result, err := tdb.Exec(string(all))
+	result, err := db.Exec(string(all))
 	if err != nil {
 		panic(err)
 	}

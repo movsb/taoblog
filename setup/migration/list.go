@@ -83,6 +83,7 @@ var gVersions = [...]VersionUpdater{
 	{74, v74},
 	{75, v75},
 	{76, v76},
+	{77, v77},
 }
 
 func MaxVersionNumber() int {

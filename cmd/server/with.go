@@ -115,3 +115,8 @@ func WithReviewerTask() With {
 		s.initReviewerTask = true
 	}
 }
+
+// 显式接入 CalDAV 提醒事项服务；默认不注册任何 DAV/发现路由。
+func WithCalDAV() With {
+	return func(s *Server) { s.initCalDAV = true }
+}

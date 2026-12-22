@@ -168,7 +168,7 @@ body.admin.profile {
 		flex-shrink: 0;
 		button { margin: 0; padding: 6px 16px; font-size: .85em; }
 	}
-	#account-dialog {
+	#account-dialog, .setup-guide {
 		width: 480px;
 		max-width: calc(100vw - 32px);
 		max-height: calc(100dvh - 32px);
@@ -215,6 +215,38 @@ body.admin.profile {
 		.entry-icon { color: var(--accent-color); font-size: 1.4em; }
 		.entry-arrow { margin-left: auto; color: rgb(from var(--color-fg) r g b / .5); }
 	}
+	.setup-guide {
+		.guide-intro { margin: 12px 0 0; font-size: .85em; color: rgb(from var(--color-fg) r g b / .7); }
+		label { display: block; margin-bottom: 6px; font-size: .8em; }
+		.guide-copy-field {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			input { min-width: 0; width: 100%; margin: 0; padding: 8px; font-size: .85em; }
+			button { flex-shrink: 0; margin: 0; font-size: .8em; min-height: 36px; }
+		}
+		[data-copy-status] { margin: 16px 0 0; font-size: .8em; color: var(--accent-color); &:empty { display: none; } }
+		.guide-steps {
+			margin: 0;
+			padding-left: 1.5em;
+			font-size: .85em;
+			line-height: 1.8;
+			li + li { margin-top: 12px; }
+		}
+		.guide-help { display: inline-block; margin-top: 20px; font-size: .8em; color: var(--accent-color); }
+	}
+	#calendar-dialog .calendar-address { margin: 24px 0; }
+	#caldav-dialog {
+		width: 720px;
+		.caldav-setup {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+			gap: 28px;
+			margin-top: 24px;
+		}
+		.guide-copy-field + label { margin-top: 16px; }
+		.caldav-password { margin: 16px 0 0; font-size: .8em; }
+	}
 	.account-settings {
 		padding: 0;
 	}
@@ -252,7 +284,7 @@ body.admin.profile {
 		white-space: nowrap;
 	}
 	@media (hover: none) and (pointer: coarse) {
-		.setting-row input { font-size: 16px; }
+		.setting-row input, .setup-guide input { font-size: 16px; }
 	}
 	@media (max-width: 600px) {
 		padding: 24px 16px;
@@ -264,9 +296,12 @@ body.admin.profile {
 		.profile-actions > * { flex: 1; }
 		.write-button { gap: 12px; padding: 10px 16px; }
 		.management-links { grid-template-columns: 1fr; }
-		#account-dialog { padding: 20px; }
+		#caldav-dialog {
+			padding: 20px;
+			.caldav-setup { grid-template-columns: 1fr; gap: 20px; }
+		}
+		#account-dialog, .setup-guide { padding: 20px; }
 		.setting-row { gap: 12px; }
-		.calendar-row { flex-wrap: wrap; > div { flex-basis: 100%; } }
 	}
 }
 
