@@ -49,7 +49,7 @@ token 由清单独立的随机同步标识和持久化版本组成。跨清单�
 
 If-Match/If-None-Match 检查、资源写入、清单版本递增和变更记录位于同一数据库事务；冲突返回 412。支持将 sync-token 用在 WebDAV If 请求头中，作为清单状态前置条件。同步数据、删除记录和返回 token 使用同一个事务快照，响应在提交成功后发送。
 
-sync-collection 请求要求 Depth 0（省略时默认 0），sync-level 可为 1 或 infinite；当前清单没有子集合，二者结果相同。支持客户端指定 limit/nresults；结果超出上限时返回 `507 DAV:number-of-matches-within-limits`，不截断、不推进 token，客户端可提高或移除上限后重试。
+sync-collection 请求支持 Depth 0（省略时默认 0），并兼容 Apple 提醒事项实际发送的 Depth 1；同步范围始终由 sync-level 决定，可为 1 或 infinite，当前清单没有子集合，二者结果相同。支持客户端指定 limit/nresults；结果超出上限时返回 `507 DAV:number-of-matches-within-limits`，不截断、不推进 token，客户端可提高或移除上限后重试。
 
 ## 协议范围
 

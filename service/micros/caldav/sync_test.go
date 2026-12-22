@@ -67,6 +67,43 @@ func historyCount(t *testing.T, db *taorm.DB) int {
 	return count
 }
 
+// iPhone remindd 使用 Depth: 1 查询变更，再通过 calendar-multiget 取事项正文。
+func TestAppleReminderSync(t *testing.T) {
+	_, h := testService(t)
+	createCalendar(t, h)
+	appleSync := func(token string) syncResult {
+		t.Helper()
+		body := `<A:sync-collection xmlns:A="DAV:"><A:sync-token>` + escape(token) + `</A:sync-token><A:sync-level>1</A:sync-level><A:prop><A:getetag/><A:getcontenttype/></A:prop></A:sync-collection>`
+		w := call(t, h, "REPORT", testCalendar, body, 207, "Depth", "1", "User-Agent", "iOS/27.2.1 (24B156) remindd/4080")
+		return decodeSync(t, w.Body.Bytes())
+	}
+	call(t, h, "PUT", testCalendar+"old.ics", testICal("old", "已有事项"), 201)
+	initial := appleSync("")
+	if initial.Token == "" || len(initial.Items) != 1 {
+		t.Fatal(initial)
+	}
+	data := testICal("mac", "Mac 新建事项")
+	call(t, h, "PUT", testCalendar+"mac.ics", data, 201)
+	changed := appleSync(initial.Token)
+	if changed.Token == initial.Token || changed.Token == "" || len(changed.Items) != 1 || changed.Items[0].Href != testCalendar+"mac.ics" || len(changed.Items[0].Propstats) != 1 || changed.Items[0].Propstats[0].Props.ETag == "" {
+		t.Fatal(changed)
+	}
+	body := `<C:calendar-multiget` + testNamespaces + `><D:prop><D:getetag/><C:calendar-data/></D:prop><D:href>` + escape(changed.Items[0].Href) + `</D:href></C:calendar-multiget>`
+	w := call(t, h, "REPORT", testCalendar, body, 207, "Depth", "1")
+	got := decodeSync(t, w.Body.Bytes())
+	if len(got.Items) != 1 || len(got.Items[0].Propstats) != 1 || got.Items[0].Propstats[0].Props.ICal != data {
+		t.Fatal(w.Body.String())
+	}
+	if unchanged := appleSync(changed.Token); len(unchanged.Items) != 0 || unchanged.Token != changed.Token {
+		t.Fatal(unchanged)
+	}
+	call(t, h, "DELETE", testCalendar+"mac.ics", "", 204)
+	deleted := appleSync(changed.Token)
+	if len(deleted.Items) != 1 || deleted.Items[0].Href != testCalendar+"mac.ics" || deleted.Items[0].Status != "HTTP/1.1 404 Not Found" {
+		t.Fatal(deleted)
+	}
+}
+
 func TestIncrementalSync(t *testing.T) {
 	db, h := testService(t)
 	createCalendar(t, h)
@@ -149,7 +186,8 @@ func TestSyncTokensAndLimits(t *testing.T) {
 		call(t, h, "REPORT", testCalendar, body, 207)
 	}
 	call(t, h, "REPORT", testCalendar, strings.Replace(syncBody(base), ">1</D:sync-level>", ">infinite</D:sync-level>", 1), 207, "Depth", "0")
-	call(t, h, "REPORT", testCalendar, syncBody(base), 400, "Depth", "1")
+	call(t, h, "REPORT", testCalendar, syncBody(base), 207, "Depth", "1")
+	call(t, h, "REPORT", testCalendar, syncBody(base), 400, "Depth", "infinity")
 	for _, body := range []string{
 		strings.Replace(syncBody(base), "<D:sync-level>1</D:sync-level>", "", 1),
 		strings.Replace(syncBody(base), "<D:sync-level>1</D:sync-level>", "<D:sync-level>0</D:sync-level>", 1),

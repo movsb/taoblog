@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/movsb/taoblog/modules/version"
 	"github.com/movsb/taorm"
 )
 
@@ -171,6 +172,9 @@ func (s *Service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if err != nil && !errors.Is(err, rollbackReply) {
 		s.fail(w, err)
 		return
+	}
+	if version.DevMode() {
+		log.Printf("CalDAV %s %s → %d Depth=%q User-Agent=%q", r.Method, r.URL.Path, res.Code, r.Header.Get("Depth"), r.UserAgent())
 	}
 	for k, values := range res.Header {
 		w.Header().Del(k)

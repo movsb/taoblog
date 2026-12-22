@@ -92,8 +92,9 @@ func validDataProps(root *element) bool {
 }
 
 func (s *Service) syncCollection(r *http.Request, db store, t resource, c *calendar, root *element) (reply, error) {
-	// REPORT 的 Depth 与 sync-level 无关。清单没有子集合，两个 level 结果相同。
-	if depth := r.Header.Get("Depth"); depth != "" && depth != "0" {
+	// RFC 6578 使用 Depth: 0；Apple remindd 实际发送 Depth: 1。
+	// 兼容该请求，同步范围仍由 sync-level 决定，不向其他清单递归。
+	if depth := r.Header.Get("Depth"); depth != "" && depth != "0" && depth != "1" {
 		return statusReply(400), nil
 	}
 	q, err := parseSyncRequest(root)
