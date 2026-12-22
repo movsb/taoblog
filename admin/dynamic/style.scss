@@ -246,6 +246,10 @@ body.admin.profile {
 		}
 		.guide-copy-field + label { margin-top: 16px; }
 		.caldav-password { margin: 16px 0 0; font-size: .8em; }
+		.caldav-platforms {
+			h3 { margin: 0 0 12px; font-size: .95em; }
+			section + section { margin-top: 28px; }
+		}
 	}
 	.account-settings {
 		padding: 0;

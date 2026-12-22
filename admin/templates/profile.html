@@ -64,7 +64,7 @@
 			</form>
 			<div class="setting-row"><div><h3>通行密钥</h3><p>已注册 <span id="passkey-count">{{ len .PublicKeys }}</span> 个，用于安全登录</p></div><button onclick="register()" type="button">添加</button></div>
 			{{if .CalDAVURL}}
-			<div class="setting-row"><div><h3>提醒事项</h3><p>在 iPhone 上同步待办清单</p></div><button type="button" id="open-caldav-guide" aria-haspopup="dialog" aria-controls="caldav-dialog">查看说明</button></div>
+			<div class="setting-row"><div><h3>提醒事项</h3><p>在 iPhone 和 Mac 上同步待办清单</p></div><button type="button" id="open-caldav-guide" aria-haspopup="dialog" aria-controls="caldav-dialog">查看说明</button></div>
 			{{end}}
 			<div class="setting-row"><div><h3>日历订阅</h3><p>在日历应用中订阅博客动态</p></div><button type="button" id="open-calendar-guide" aria-haspopup="dialog" aria-controls="calendar-dialog">查看说明</button></div>
 		</div>
@@ -90,8 +90,8 @@
 	</dialog>
 	{{if .CalDAVURL}}
 	<dialog id="caldav-dialog" class="setup-guide" aria-labelledby="caldav-heading">
-		<header class="account-dialog-header"><h2 id="caldav-heading">在 iPhone 上使用提醒事项</h2><button type="button" id="close-caldav-guide" aria-label="关闭提醒事项说明" title="关闭">×</button></header>
-		<p class="guide-intro">将待办清单同步到 iPhone 自带的「提醒事项」。</p>
+		<header class="account-dialog-header"><h2 id="caldav-heading">接入提醒事项</h2><button type="button" id="close-caldav-guide" aria-label="关闭提醒事项说明" title="关闭">×</button></header>
+		<p class="guide-intro">在 iPhone 和 Mac 上使用同一个博客账户，将待办清单同步到自带的「提醒事项」。</p>
 		<div class="caldav-setup">
 			<div class="caldav-credentials">
 				<label for="caldav-url">服务器 / 账户 URL</label>
@@ -107,13 +107,26 @@
 				<p class="caldav-password">密码：你的博客登录密码</p>
 				<p data-copy-status role="status" aria-live="polite"></p>
 			</div>
-			<ol class="guide-steps">
-				<li>在 iPhone「设置」中进入「App」→「提醒事项」→「提醒事项账户」，选择「添加账户」→「其他」→「添加 CalDAV 账户」。</li>
-				<li>填写服务器地址、用户名和密码，说明可填「{{.Name}}」。如需高级设置，开启「使用 SSL」，并将账户 URL 设为此处的服务器地址。</li>
-				<li>保存并打开该账户的「提醒事项」开关，然后在「提醒事项」App 中为这个账户新建列表，即可添加待办。</li>
-			</ol>
+			<div class="caldav-platforms">
+				<section aria-labelledby="caldav-iphone-heading">
+					<h3 id="caldav-iphone-heading">iPhone</h3>
+					<ol class="guide-steps">
+						<li>在「设置」中进入「App」→「提醒事项」→「提醒事项账户」，选择「添加账户」→「其他」→「添加 CalDAV 账户」。</li>
+						<li>填写服务器地址、用户名和密码，说明可填「{{.Name}}」。如需高级设置，开启「使用 SSL」，并将账户 URL 设为此处的服务器地址。</li>
+						<li>保存并打开该账户的「提醒事项」开关，然后在「提醒事项」App 中为这个账户新建列表，即可添加待办。</li>
+					</ol>
+					<a class="guide-help" href="https://support.apple.com/zh-cn/guide/iphone/iph8739025dd/ios" target="_blank" rel="noopener noreferrer">查看 Apple iPhone 设置说明 ↗</a>
+				</section>
+				<section aria-labelledby="caldav-macos-heading">
+					<h3 id="caldav-macos-heading">macOS</h3>
+					<ol class="guide-steps">
+						<li>打开「系统设置」→「互联网账户」，选择「添加账户」→「添加其他账户」→「CalDAV 账户」。</li>
+						<li>账户类型选择「手动」，填写此处的用户名、博客登录密码和完整服务器地址，然后登录。</li>
+						<li>打开该账户的「提醒事项」开关。在「提醒事项」App 的边栏中选择这个账户下的列表，即可查看和添加待办；如无列表，可为这个账户新建列表。</li>
+					</ol>
+				</section>
+			</div>
 		</div>
-		<a class="guide-help" href="https://support.apple.com/zh-cn/guide/iphone/iph8739025dd/ios" target="_blank" rel="noopener noreferrer">查看 Apple 设置说明 ↗</a>
 	</dialog>
 	{{end}}
 	<footer class="profile-footer">
