@@ -21,6 +21,7 @@ import (
 	"github.com/yuin/goldmark/parser"
 )
 
+//go:generate ../../../../../setup/scripts/build-typescript.sh render.ts
 //go:generate go run generate.go
 
 //go:embed abc2svg-1.js sndgen.js render.js

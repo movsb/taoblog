@@ -29,6 +29,7 @@ var _local = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 //go:embed live.png
 var _pubEmbed embed.FS
 
+//go:generate ../../../../setup/scripts/build-typescript.sh script.ts
 //go:generate sass --style compressed --no-source-map style.scss style.css
 
 func init() {

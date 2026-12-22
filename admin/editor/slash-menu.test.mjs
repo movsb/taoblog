@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SlashMenu, slashContext, menuPosition } from './slash-menu.mjs';
+import { SlashMenu, slashContext, menuPosition } from './slash-menu.ts';
 
 test('slash commands replace only the trigger and query on the current line', () => {
 	assert.deepEqual(slashContext('/', 1), { start: 0, end: 1, query: '' });

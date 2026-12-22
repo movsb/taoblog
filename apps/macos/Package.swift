@@ -6,6 +6,6 @@ let package = Package(
 	platforms: [.macOS(.v13)],
 	products: [.executable(name: "TaoBlogNotebook", targets: ["NotebookApp"])],
 	targets: [
-		.executableTarget(name: "NotebookApp", resources: [.copy("Resources/Bridge.js")]),
+		.executableTarget(name: "NotebookApp", exclude: ["Resources/Bridge.ts"], resources: [.copy("Resources/Bridge.js")]),
 	]
 )

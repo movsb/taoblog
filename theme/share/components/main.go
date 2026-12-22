@@ -8,6 +8,7 @@ import (
 	"github.com/movsb/taoblog/service/modules/dynamic"
 )
 
+//go:generate ../../../setup/scripts/build-typescript.sh datetime-picker.ts geo-link.ts toggle.ts
 //go:generate sass --style compressed --no-charset --no-source-map style.scss style.css
 
 //go:embed geo-link.js datetime-picker.js toggle.js style.css

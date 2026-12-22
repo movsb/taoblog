@@ -32,6 +32,7 @@ type manifest struct {
 	ID      string `json:"id"`
 }
 
+//go:generate ../../../setup/scripts/build-typescript.sh ../Sources/NotebookApp/Resources/Bridge.ts
 func main() {
 	if err := run(os.Stdin, os.Stdout); err != nil {
 		json.NewEncoder(os.Stdout).Encode(map[string]string{"error": err.Error()})

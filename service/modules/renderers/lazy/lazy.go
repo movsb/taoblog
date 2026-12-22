@@ -9,6 +9,7 @@ import (
 	"github.com/movsb/taoblog/service/modules/dynamic"
 )
 
+//go:generate ../../../../setup/scripts/build-typescript.sh load.ts
 //go:embed load.js
 var _embed embed.FS
 var _local = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())

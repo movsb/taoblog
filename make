@@ -7,7 +7,12 @@ protos() {
 }
 
 test() {
+	typecheck
 	go test ./...
+}
+
+typecheck() {
+	./setup/scripts/check-typescript.sh
 }
 
 cover() {

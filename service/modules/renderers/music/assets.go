@@ -8,6 +8,7 @@ import (
 	"github.com/movsb/taoblog/service/modules/dynamic"
 )
 
+//go:generate ../../../../setup/scripts/build-typescript.sh loader.ts script.ts
 //go:generate go run generate.go
 //go:generate sass --style compressed --no-source-map style.scss style.css
 

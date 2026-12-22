@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { internalNoteID } from './notes.mjs';
+import { internalNoteID } from './notes.ts';
 
 test('internal article links resolve to notebook tabs without capturing external or asset links', () => {
 	const base = 'http://localhost:32100/admin/notes?id=1';

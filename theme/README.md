@@ -6,6 +6,8 @@
 
 ## 新增主题
 
+公共业务脚本维护在 TypeScript 中，生成方式及类型检查见 [TypeScript 与前端资源生成](../docs/typescript.md)。
+
 - 在 `skins/<主题名>/` 下创建独立的 Go 包，提供 `templates/` 和 `statics/`，在 `definition.go` 的 `definitions` 中登记嵌入文件系统和源目录。使用 `//go:embed statics templates/*` 包含以下划线开头的模板。
 - 独立实现首页、文章、归档、碎念、标签和错误页。当前主题不会回退到其他主题的文件。
 - 入口样式为 `statics/style.css`。使用 Sass 的主题设置 `scss` 并提供生成命令。开发时监听 `styles/style.scss`，正式构建前运行项目的生成步骤。

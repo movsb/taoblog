@@ -5,8 +5,8 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
-		"build": "bun build ./src/main.jsx --outdir=dist --production",
-		"lint": "eslint .",
+		"build": "bun build ./src/main.tsx --outdir=dist --production",
+		"lint": "bunx --package typescript@5.9.3 tsc -p tsconfig.json && eslint .",
 		"preview": "vite preview"
 	},
 	"dependencies": {

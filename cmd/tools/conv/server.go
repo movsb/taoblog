@@ -44,6 +44,8 @@ func NewServer(dir string) *Server {
 	}
 }
 
+//go:generate ../../../setup/scripts/build-typescript.sh script.ts
+
 var (
 	//go:embed index.html script.js style.css
 	_embed embed.FS
