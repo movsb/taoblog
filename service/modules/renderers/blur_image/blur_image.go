@@ -14,7 +14,6 @@ import (
 	"github.com/movsb/taoblog/service/modules/renderers/gold_utils"
 )
 
-//go:generate ../../../../setup/scripts/build-typescript.sh script.ts
 //go:embed thumbhash/hash.js script.js
 var _embed embed.FS
 var _root = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())

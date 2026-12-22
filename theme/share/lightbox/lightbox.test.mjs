@@ -68,11 +68,8 @@ function setup({ reducedMotion = false } = {}) {
 		cancelAnimationFrame: id => frames.delete(id),
 	};
 	context.window.matchMedia = () => ({ matches: reducedMotion });
-	context.window.TaoBlog = context.TaoBlog;
 	const source = readFileSync(new URL('./lightbox.js', import.meta.url), 'utf8');
-	vm.runInNewContext(source, context);
-	context.TaoBlog.contentInitializers[0]({ querySelectorAll: () => [] });
-	const box = context.TaoBlog.lightBox;
+	const box = vm.runInNewContext(`${source}\nnew LightBox([]);`, context);
 	const dispatch = (type, properties = {}) => {
 		const event = new Event(type, { cancelable: true });
 		Object.assign(event, { clientX: 150, clientY: 300, deltaX: 0, deltaY: 0, deltaMode: 0 }, properties);

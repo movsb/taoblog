@@ -17,7 +17,6 @@ func init() {
 	})
 }
 
-//go:generate ../../../../setup/scripts/build-typescript.sh script.ts
 //go:embed script.js
 var _embed embed.FS
 var _local = utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))

@@ -3,7 +3,7 @@ import test from 'node:test';
 
 globalThis.HTMLElement = class {};
 globalThis.customElements = { define() {} };
-const { PostFormUI } = await import('./post-form.ts');
+const { PostFormUI } = await import('./post-form.mjs');
 
 function deferred() {
 	let resolve, reject;

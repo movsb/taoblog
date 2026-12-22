@@ -34,7 +34,6 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-//go:generate ../setup/scripts/build-typescript.sh init.ts
 //go:embed init.js
 var _initScript []byte
 

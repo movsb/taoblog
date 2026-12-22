@@ -40,7 +40,6 @@ import (
 	"github.com/pquerna/otp/totp"
 )
 
-//go:generate ../setup/scripts/build-typescript.sh dynamic/script.ts dynamic/session.ts dynamic/utils.ts statics/config.ts statics/files.ts statics/profile.ts
 //go:generate ../setup/scripts/build-editor.sh
 //go:generate sass --style compressed --no-charset --no-source-map dynamic/style.scss dynamic/style.css
 //go:embed statics templates dynamic/*.js dynamic/style.css

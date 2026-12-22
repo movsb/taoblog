@@ -18,7 +18,6 @@ import (
 	"github.com/yuin/goldmark/parser"
 )
 
-//go:generate ../../../../setup/scripts/build-typescript.sh script.ts
 //go:generate sass --style compressed --no-source-map style.scss style.css
 
 const module = `rss`

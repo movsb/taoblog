@@ -8,7 +8,6 @@ import (
 	"github.com/movsb/taoblog/service/modules/dynamic"
 )
 
-//go:generate ../../../setup/scripts/build-typescript.sh indent.ts time.ts
 //go:embed *.js
 var _embed embed.FS
 var _root = utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))

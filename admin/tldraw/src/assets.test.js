@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { getLocalAssetUrls } from './assets.ts';
+import { getLocalAssetUrls } from './assets.js';
 
 test('all official asset URLs resolve to generated local files under a custom admin prefix', () => {
 	const urls = getLocalAssetUrls('https://example.test/manage/blog/tldraw.min.js?v=5');

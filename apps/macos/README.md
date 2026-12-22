@@ -70,8 +70,6 @@ open apps/macos/dist/笔记本.app
 
 构建脚本先打包网页，再编译内置 Go 服务和 Swift 程序，生成本机架构的 `.app` 并进行本地临时签名。可以复制到“应用程序”目录。公开分发时另行使用 Developer ID 签名和公证。
 
-原生网页桥接源码为 `Sources/NotebookApp/Resources/Bridge.ts`，构建脚本会生成 `Bridge.js`。直接使用 `swift build` / `swift run` 前，在项目根目录运行 `go generate ./apps/macos/server` 生成该资源。
-
 开发时可直接打开一个已有笔记本：
 
 ```sh

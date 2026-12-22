@@ -3,7 +3,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 ../../setup/scripts/build-editor.sh
-../../setup/scripts/build-typescript.sh Sources/NotebookApp/Resources/Bridge.ts
 mkdir -p .build
 go build -trimpath -o .build/NotebookServer ./server
 # 显式使用原生构建系统，支持只有 Command Line Tools 的机器。
