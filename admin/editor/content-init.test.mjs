@@ -43,7 +43,7 @@ test('lightbox reinitialization destroys the old instance and removes global lis
 	const roots = new Set();
 	document.querySelectorAll = () => [];
 	document.createElement = () => ({ firstElementChild: {
-		style: {}, addEventListener() {}, querySelectorAll: () => [], remove() { roots.delete(this); },
+		style: {}, classList: { remove() {} }, addEventListener() {}, querySelectorAll: () => [], remove() { roots.delete(this); },
 	} });
 	document.body = { appendChild(root) { roots.add(root); } };
 	const context = { window, document, console, AbortController, setTimeout, clearTimeout };

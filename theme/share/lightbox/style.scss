@@ -4,6 +4,13 @@
 	}
 }
 
+html.lightbox-open {
+	overflow: hidden;
+	body {
+		overflow: hidden;
+	}
+}
+
 #lightbox {
 	background-color: rgb(from var(--color-bg) r g b / .97);
 	display: none;
@@ -15,12 +22,24 @@
 	overscroll-behavior: contain;
 	scroll-snap-type: x mandatory;
 	overflow: auto;
+	// 灯箱自行处理缩放和触摸滑动，避免改变整页的缩放比例。
+	touch-action: none;
+	&.touching {
+		scroll-snap-type: none;
+	}
 	> * {
 		scroll-snap-align: center;
 		flex: 0 0 100%;
 		// 在 iOS 上图片没有居中。
 		height: 100% !important;
 		width: 100% !important;
+	}
+	.lightbox-item {
+		overflow: hidden;
+		> * {
+			width: 100% !important;
+			height: 100% !important;
+		}
 	}
 	img {
 		object-fit: contain;
@@ -29,7 +48,7 @@
 	video {
 		filter: unset !important;
 	}
-	> picture img {
+	picture img {
 		height: 100%;
 		width: 100%;
 	}
