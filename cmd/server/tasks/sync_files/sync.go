@@ -181,10 +181,10 @@ func (s *SyncToOSS) syncPostFiles(ctx context.Context, post *proto.Post, pfs fs.
 	return sync.Sync(newFiles, oldFiles, syncer.LocalToRemote)
 }
 
-func (s *SyncToOSS) GetFileURL(publicPost bool, file *models.File, ttl time.Duration) (string, string, bool, error) {
+func (s *SyncToOSS) GetFileURL(ctx context.Context, publicPost bool, file *models.File, ttl time.Duration) (string, string, bool, error) {
 	path := fmt.Sprintf(`objects/%d/%s`, file.PostID, file.Digest)
 	plain := publicPost && !strings.HasPrefix(file.Path, `_`) && !strings.HasPrefix(file.Path, `.`)
 	digest := utils.IIF(plain, file.Digest, file.Meta.Encryption.Digest)
-	get, head, err := s.oss.GetFileURL(context.Background(), path, oss.NewDigestFromString(digest), ttl)
+	get, head, err := s.oss.GetFileURL(ctx, path, oss.NewDigestFromString(digest), ttl)
 	return get, head, !plain, err
 }

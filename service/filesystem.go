@@ -13,6 +13,7 @@ import (
 	"os"
 	"path"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/movsb/taoblog/modules/utils"
@@ -213,8 +214,13 @@ func (s *Service) ListPostFiles(ctx context.Context, in *proto.ListPostFilesRequ
 	}, nil
 }
 
+type fileURLGetter struct {
+	theme_fs.FileURLGetter
+	retryAt atomic.Int64
+}
+
 func (s *Service) RegisterFileURLGetter(name string, g theme_fs.FileURLGetter) {
-	s.fileURLGetters.Store(name, g)
+	s.fileURLGetters.Store(name, &fileURLGetter{FileURLGetter: g})
 }
 
 func (s *Service) ServeFile(w http.ResponseWriter, r *http.Request, postID int64, file string, localOnly bool) {
@@ -290,7 +296,8 @@ type _FileURLCacheKey struct {
 }
 
 type _FileURLCacheValue struct {
-	Time time.Time
+	Time   time.Time
+	Source *fileURLGetter
 
 	Get  string
 	Head string
@@ -300,114 +307,136 @@ type _FileURLCacheValue struct {
 	Key       []byte
 }
 
+const (
+	fileURLLookupTimeout = 3 * time.Second
+	fileURLFailureTTL    = time.Minute
+)
+
+// 将适配器异常限制在单个镜像内，不能让并发查询的 panic 结束整个服务。
+func (g *fileURLGetter) lookup(ctx context.Context, cached *_FileURLCacheValue, publicPost bool, file *models.File, ttl time.Duration) (out *_FileURLCacheValue, outErr error) {
+	defer utils.CatchAsError(&outErr)
+	if cached != nil && cached.Source == g && time.Since(cached.Time) < ttl-time.Minute {
+		request, err := http.NewRequestWithContext(ctx, http.MethodHead, cached.Head, nil)
+		if err != nil {
+			return nil, err
+		}
+		response, err := http.DefaultClient.Do(request)
+		if err != nil {
+			return nil, err
+		}
+		defer response.Body.Close()
+		if response.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("镜像校验失败：HTTP %d", response.StatusCode)
+		}
+		return cached, nil
+	}
+	get, head, encrypted, err := g.GetFileURL(ctx, publicPost, file, ttl)
+	if err != nil {
+		return nil, err
+	}
+	val := &_FileURLCacheValue{
+		Time: time.Now(), Source: g,
+		Get: get, Head: head, Encrypted: encrypted,
+	}
+	if encrypted {
+		val.Nonce = file.Meta.Encryption.Nonce
+		val.Key = file.Meta.Encryption.Key
+	}
+	return val, nil
+}
+
 func (s *Service) getFasterFileURL(r *http.Request, pfs fs.FS, p *models.Post, file string) *_FileURLCacheValue {
-	getterCount := 0
-	// 神经，居然不能获取大小。
-	s.fileURLGetters.Range(func(key, value any) bool {
-		getterCount++
+	var getters []*fileURLGetter
+	s.fileURLGetters.Range(func(_, value any) bool {
+		getter := value.(*fileURLGetter)
+		if time.Now().UnixNano() >= getter.retryAt.Load() {
+			getters = append(getters, getter)
+		}
 		return true
 	})
-	if getterCount <= 0 {
+	if len(getters) == 0 {
 		return nil
 	}
 
-	ac := user.Context(r.Context())
-
-	const ttl = time.Hour * 24
-
+	ctx, cancel := context.WithTimeout(r.Context(), fileURLLookupTimeout)
+	defer cancel()
+	const ttl = 24 * time.Hour
 	key := _FileURLCacheKey{
 		Pid:    int(p.ID),
 		Status: p.Status,
 		Path:   file,
-		China:  ac.InChina,
+		China:  user.Context(r.Context()).InChina,
 	}
 
-	if val, ok := s.fileURLs.Peek(key); ok && time.Since(val.Time) < ttl-time.Minute {
-		// 更改权限会导致文件立即失效，所有总是校验。
-		rsp, err := http.Head(val.Head)
-		if err == nil {
-			defer rsp.Body.Close()
-			if rsp.StatusCode == 200 {
-				return val
-			}
-		}
-	}
-
+	// 缓存只保存链接；每次使用前仍校验远端对象，保留权限变更后的失效检查。
+	cached, _ := s.fileURLs.Peek(key)
 	s.fileURLs.Delete(key)
-
-	val, err, _ := s.fileURLs.GetOrLoad(r.Context(), key, func(ctx context.Context, fuk _FileURLCacheKey) (*_FileURLCacheValue, error) {
+	val, err, _ := s.fileURLs.GetOrLoad(ctx, key, func(ctx context.Context, _ _FileURLCacheKey) (*_FileURLCacheValue, error) {
 		fp, err := pfs.Open(file)
 		if err != nil {
 			return nil, err
 		}
 		defer fp.Close()
-		info := utils.Must1(fp.Stat())
-		file, ok := info.Sys().(*models.File)
-		if !ok {
-			return nil, fmt.Errorf(`not user uploaded file`)
+		info, err := fp.Stat()
+		if err != nil {
+			return nil, err
 		}
-
-		// 垃圾阿里云会自动给 html 文件增加 `Content-Disposition: attachment`，导致变成下载。
-		//
-		// "使用 OSS 默认域名访问 html、图片资源，会有以附件形式下载的情况。若需要浏览器直接访问，需使用自定义域名进行访问，了解详情。"
-		//
-		// https://help.aliyun.com/zh/oss/user-guide/how-to-ensure-an-object-is-previewed-when-you-access-the-object
-		//
-		// 在此特殊处理一下：
-		//
-		//  1. 如果是小文件，不走加速。
-		if info.Size() < 100<<10 {
+		file, ok := info.Sys().(*models.File)
+		if !ok || info.Size() < 100<<10 {
 			return nil, io.EOF
 		}
 
-		var chinaVal, otherVal *_FileURLCacheValue
-
-		postIsPublic := p.Status == models.PostStatusPublic
-
-		s.fileURLGetters.Range(func(_, value any) bool {
-			val := &_FileURLCacheValue{
-				Time: time.Now(),
-			}
-			getter := value.(theme_fs.FileURLGetter)
-			if get, head, encrypted, err := getter.GetFileURL(postIsPublic, file, ttl); err == nil {
-				val.Get = get
-				val.Head = head
-				val.Encrypted = encrypted
-				if val.Encrypted {
-					val.Nonce = file.Meta.Encryption.Nonce
-					val.Key = file.Meta.Encryption.Key
+		type result struct {
+			getter *fileURLGetter
+			value  *_FileURLCacheValue
+		}
+		results := make(chan result, len(getters))
+		pending := make(map[*fileURLGetter]struct{}, len(getters))
+		for _, getter := range getters {
+			pending[getter] = struct{}{}
+			go func() {
+				val, err := getter.lookup(ctx, cached, p.Status == models.PostStatusPublic, file, ttl)
+				// 提前选中其它镜像或访客断开时的取消，不代表此存储服务故障。
+				if err != nil && r.Context().Err() == nil && !errors.Is(ctx.Err(), context.Canceled) {
+					getter.retryAt.Store(time.Now().Add(fileURLFailureTTL).UnixNano())
 				}
+				results <- result{getter: getter, value: val}
+			}()
+		}
 
-				if getter.GetCountry() == `china` {
-					chinaVal = val
-				} else {
-					otherVal = val
+		var fallback *_FileURLCacheValue
+		for range getters {
+			select {
+			case result := <-results:
+				delete(pending, result.getter)
+				if val := result.value; val != nil {
+					if (val.Source.GetCountry() == "china") == key.China {
+						return val, nil
+					}
+					fallback = val
 				}
+			case <-ctx.Done():
+				if r.Context().Err() != nil {
+					return nil, r.Context().Err()
+				}
+				// 在返回前暂停尚未完成的服务，下一次请求立即改用其它镜像。
+				for getter := range pending {
+					getter.retryAt.Store(time.Now().Add(fileURLFailureTTL).UnixNano())
+				}
+				if fallback != nil {
+					return fallback, nil
+				}
+				return nil, ctx.Err()
 			}
-			return true
-		})
-
-		// 用户在中国，且在中国有存储，则使用。
-		if key.China && chinaVal != nil {
-			return chinaVal, nil
 		}
-
-		// 用户不在中国或者没在中国存储，则使用外国的。
-		if otherVal != nil {
-			return otherVal, nil
+		if fallback != nil {
+			return fallback, nil
 		}
-		// 外国没配，那就再使用中国的。
-		if chinaVal != nil {
-			return chinaVal, nil
-		}
-
 		return nil, io.EOF
 	})
-
 	if err != nil {
 		return nil
 	}
-
 	return val
 }
 

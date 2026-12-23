@@ -1,6 +1,7 @@
 package theme_fs
 
 import (
+	"context"
 	"embed"
 	"io/fs"
 	"time"
@@ -36,5 +37,5 @@ func (Empty) ForPost(id int) fs.FS {
 
 type FileURLGetter interface {
 	GetCountry() string
-	GetFileURL(publicPost bool, file *models.File, ttl time.Duration) (string, string, bool, error)
+	GetFileURL(ctx context.Context, publicPost bool, file *models.File, ttl time.Duration) (string, string, bool, error)
 }
