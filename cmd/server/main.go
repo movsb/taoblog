@@ -768,11 +768,6 @@ func (s *Server) initSyncs(ctx context.Context, cfg *config.Config, filesStore t
 			store:   `site.sync.r2`,
 			country: `america`,
 		},
-		{
-			config: &cfg.Site.Sync.Minio,
-			name:   `minio`,
-			store:  `site.sync.minio`,
-		},
 	} {
 		if backend.config.Enabled {
 			oss, err := sync_files.NewSyncToOSS(

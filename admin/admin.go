@@ -198,7 +198,7 @@ func (a *Admin) Handler() http.Handler {
 
 	m.Handle(`GET /config`, a.requireLogin(a.getConfig))
 	m.Handle(`POST /config/test-mail`, a.requireLogin(a.postTestMail))
-	m.Handle(`POST /config/test-r2`, a.requireLogin(a.postTestR2))
+	m.Handle(`POST /config/test-storage/{provider}`, a.requireLogin(a.postTestStorage))
 	m.Handle(`GET /profile`, a.requireLogin(a.getProfile))
 	m.Handle(`GET /editor`, a.requireLogin(a.getEditor))
 	m.Handle(`GET /notes`, a.requireLogin(a.getNotes))
@@ -321,8 +321,15 @@ type ConfigData struct {
 	OthersConfig *config.OthersConfig
 	NotifyConfig *config.NotificationConfig
 
+	FileSyncConfigs   []FileSyncConfigData
 	MenusConfig       config.Menus
 	MaintenanceConfig *config.MaintenanceConfig
+}
+
+type FileSyncConfigData struct {
+	Provider string
+	Name     string
+	Config   *config.OSSConfigWithEnabled
 }
 
 func (c ConfigData) IconDataURL() template.URL {
@@ -343,6 +350,11 @@ func (a *Admin) getConfig(w http.ResponseWriter, r *http.Request) {
 		OthersConfig: &a.cfg.Others,
 		NotifyConfig: &a.cfg.Notify,
 
+		FileSyncConfigs: []FileSyncConfigData{
+			{Provider: "r2", Name: "Cloudflare R2", Config: &a.cfg.Site.Sync.R2},
+			{Provider: "cos", Name: "腾讯云 COS", Config: &a.cfg.Site.Sync.COS},
+			{Provider: "aliyun", Name: "阿里云 OSS", Config: &a.cfg.Site.Sync.Aliyun},
+		},
 		MenusConfig:       a.cfg.Menus,
 		MaintenanceConfig: &a.cfg.Maintenance,
 	}

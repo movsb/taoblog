@@ -24,7 +24,8 @@ type storageTestStep struct {
 	Error string `json:"error,omitempty"`
 }
 
-func (a *Admin) postTestR2(w http.ResponseWriter, r *http.Request) {
+func (a *Admin) postTestStorage(w http.ResponseWriter, r *http.Request) {
+	provider := r.PathValue("provider")
 	w.Header().Set("Content-Type", "application/json")
 	fail := func(code int, message string) {
 		w.WriteHeader(code)
@@ -32,6 +33,12 @@ func (a *Admin) postTestR2(w http.ResponseWriter, r *http.Request) {
 	}
 	if u := user.Context(r.Context()).User; !u.IsAdmin() && !u.IsSystem() {
 		fail(http.StatusForbidden, "此操作无权限。")
+		return
+	}
+	switch provider {
+	case "r2", "cos", "aliyun":
+	default:
+		fail(http.StatusBadRequest, "不支持的存储服务。")
 		return
 	}
 	var in struct {
@@ -56,24 +63,31 @@ func (a *Admin) postTestR2(w http.ResponseWriter, r *http.Request) {
 		AccessKeySecret: in.Config.AccessKeySecret,
 		BucketName:      strings.TrimSpace(in.Config.BucketName),
 	}
-	u, err := url.Parse(c.Endpoint)
-	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		fail(http.StatusBadRequest, "请输入有效的 HTTP/HTTPS Endpoint。")
-		return
+	if provider == "aliyun" {
+		if c.Endpoint != "" || c.Region == "" {
+			fail(http.StatusBadRequest, "阿里云 OSS 需要填写 Region，并留空 Endpoint。")
+			return
+		}
+	} else {
+		u, err := url.Parse(c.Endpoint)
+		if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			fail(http.StatusBadRequest, "请输入有效的 HTTP/HTTPS Endpoint。")
+			return
+		}
 	}
 	if c.AccessKeyID == "" || c.AccessKeySecret == "" || c.BucketName == "" {
 		fail(http.StatusBadRequest, "请填写 Access Key ID、Access Key Secret 和 Bucket Name。")
 		return
 	}
-	client, err := oss.NewS3(&c, false)
+	client, err := oss.New(provider, &c)
 	if err != nil {
-		fail(http.StatusBadGateway, "无法创建 S3/R2 客户端。")
+		fail(http.StatusBadGateway, "无法创建对象存储客户端。")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 	defer cancel()
 	key := fmt.Sprintf("taoblog-tests/%x.txt", rand.Text())
-	data := []byte("Taoblog S3/R2 upload and download test: " + key + "\n")
+	data := []byte("Taoblog object storage upload and download test: " + key + "\n")
 	digest := md5.Sum(data)
 	steps := []storageTestStep{}
 	ok := true

@@ -257,8 +257,59 @@
 	</p>
 </form>
 
+<h2>文件镜像同步</h2>
+<p class="notes">将文章附件同步到对象存储，用于加速文件和图片访问。此配置独立于整站备份；修改后需要重启服务才能生效。</p>
+{{range .FileSyncConfigs}}
+<form class="file-sync-config" data-provider="{{.Provider}}" data-name="{{.Name}}" autocomplete="off">
+	<dl>
+		<dt>{{.Name}}</dt>
+		<dd>
+			<p>
+				<label for="sync-{{.Provider}}-enabled">启用：</label>
+				<ios-toggle name="enabled" id="sync-{{.Provider}}-enabled" {{if .Config.Enabled}}checked{{end}}></ios-toggle>
+			</p>
+			{{if ne .Provider "aliyun"}}
+			<p>
+				<label for="sync-{{.Provider}}-endpoint">Endpoint：</label>
+				<input type="url" name="endpoint" id="sync-{{.Provider}}-endpoint" value="{{.Config.Endpoint}}">
+			</p>
+			{{end}}
+			<p>
+				<label for="sync-{{.Provider}}-region">Region：</label>
+				<input type="text" name="region" id="sync-{{.Provider}}-region" value="{{.Config.Region}}">
+			</p>
+			<p>
+				<label for="sync-{{.Provider}}-access-key-id">Access Key ID：</label>
+				<input type="text" name="access_key_id" id="sync-{{.Provider}}-access-key-id" value="{{.Config.AccessKeyID}}">
+			</p>
+			<p>
+				<label for="sync-{{.Provider}}-access-key-secret">Access Key Secret：</label>
+				<input type="password" name="access_key_secret" id="sync-{{.Provider}}-access-key-secret" value="{{.Config.AccessKeySecret}}">
+			</p>
+			<p>
+				<label for="sync-{{.Provider}}-bucket-name">Bucket Name：</label>
+				<input type="text" name="bucket_name" id="sync-{{.Provider}}-bucket-name" value="{{.Config.BucketName}}">
+			</p>
+			{{if eq .Provider "r2"}}
+			<p class="notes">Endpoint 形如 <code>https://&lt;account_id&gt;.r2.cloudflarestorage.com</code>，Region 通常填写 <code>auto</code>。</p>
+			{{else if eq .Provider "cos"}}
+			<p class="notes">Endpoint 形如 <code>https://cos.ap-guangzhou.myqcloud.com</code>，Region 如 <code>ap-guangzhou</code>；Bucket Name 包含 APPID 后缀。</p>
+			{{else}}
+			<p class="notes">Region 如 <code>cn-hangzhou</code>，无需填写 Endpoint。</p>
+			{{end}}
+		</dd>
+	</dl>
+	<p class="save-actions">
+		<input type="submit" class="bold" value="保存">
+		<span class="save-icon"></span>
+		<button type="button" class="test-storage">测试...</button>
+	</p>
+	<p class="save-status notes" role="status" aria-live="polite"></p>
+</form>
+{{end}}
+
 <h2>备份设置</h2>
-<form id="backup-r2-config" autocomplete="off">
+<form id="backup-r2-config" data-provider="r2" data-name="S3/R2" data-field-prefix="backup_r2_" autocomplete="off">
 	<dl>
 		<dt>自动备份到 R2/S3</dt>
 		<dd>
@@ -295,19 +346,19 @@
 	<p>
 		<input type="submit" class="bold" value="保存">
 		<span id="save-backup-r2-icon"></span>
-		<button type="button" id="test-r2">测试...</button>
+		<button type="button" class="test-storage">测试...</button>
 	</p>
 </form>
 
-<dialog id="test-r2-dialog" aria-labelledby="test-r2-title">
-	<form id="test-r2-form">
-		<h2 id="test-r2-title">测试 S3/R2 接口</h2>
+<dialog id="test-storage-dialog" aria-labelledby="test-storage-title">
+	<form id="test-storage-form">
+		<h2 id="test-storage-title">测试对象存储接口</h2>
 		<p>使用当前填写的配置，无需先保存。<br>上传临时文本，验证列表和下载内容后自动删除。</p>
-		<p id="test-r2-status" role="status" aria-live="polite"></p>
-		<ul id="test-r2-results"></ul>
+		<p id="test-storage-status" role="status" aria-live="polite"></p>
+		<ul id="test-storage-results"></ul>
 		<p>
-			<button type="submit" id="test-r2-run">开始测试</button>
-			<button type="button" id="test-r2-close">关闭</button>
+			<button type="submit" id="test-storage-run">开始测试</button>
+			<button type="button" id="test-storage-close">关闭</button>
 		</p>
 	</form>
 </dialog>

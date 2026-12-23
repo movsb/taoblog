@@ -1000,3 +1000,8 @@ func v76(posts, files, cache *taorm.DB) {
 func v77(posts, files, cache *taorm.DB) {
 	_initSQL(posts, `caldav.sql`)
 }
+
+func v78(posts, files, cache *taorm.DB) {
+	// 删除已移除的存储服务配置，避免启动时加载不存在的字段。
+	posts.MustExec(`DELETE FROM options WHERE name='config:site.sync.minio' OR name LIKE 'config:site.sync.minio.%' OR name LIKE 'site.sync.minio:%'`)
+}

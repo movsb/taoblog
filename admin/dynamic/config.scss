@@ -48,7 +48,7 @@ body.admin.config {
 		line-height: 1.6;
 		font-size: .9em;
 	}
-	form > p:last-child {
+	form > p:last-child, form > .save-actions {
 		display: flex;
 		align-items: center;
 		gap: 8px;
@@ -110,6 +110,18 @@ body.admin.config {
 		p { display: contents; }
 		label { font-size: .85em; }
 	}
+	.file-sync-config {
+		dd > p:has(> label) {
+			display: grid;
+			grid-template-columns: 10em minmax(0, 1fr);
+			align-items: center;
+			gap: 12px;
+			label { font-size: .85em; }
+			input { min-width: 0; }
+			ios-toggle { justify-self: start; }
+		}
+		.save-status:empty { display: none; }
+	}
 	.color-boxes {
 		display: flex;
 		flex-wrap: wrap;
@@ -121,10 +133,14 @@ body.admin.config {
 		padding: 16px;
 		form > dl { grid-template-columns: 1fr; gap: 6px; }
 		dt { padding: 0; }
-		form > p:last-child { padding-left: 0; }
+		form > p:last-child, form > .save-actions { padding-left: 0; }
 		.menu-row {
 			grid-template-columns: minmax(0, 1fr);
 			.menu-actions { grid-column: 1; grid-row: auto; justify-content: flex-end; }
+		}
+		.file-sync-config dd > p:has(> label) {
+			grid-template-columns: 1fr;
+			gap: 6px;
 		}
 		#mail_group, #backup_r2_group {
 			grid-template-columns: 1fr;

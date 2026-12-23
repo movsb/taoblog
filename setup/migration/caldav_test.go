@@ -34,14 +34,14 @@ func TestCalDAVMigration(t *testing.T) {
 	t.Cleanup(func() { posts.Close(); files.Close(); cache.Close() })
 	tdb := taorm.NewDB(posts)
 	fresh := caldavSchema(t, posts)
-	if MaxVersionNumber() != 77 {
+	if MaxVersionNumber() != 78 {
 		t.Fatalf("unexpected migration version: %d", MaxVersionNumber())
 	}
 	var version string
-	if err := tdb.Raw(`SELECT value FROM options WHERE name='db_ver'`).Find(&version); err != nil || version != "77" {
+	if err := tdb.Raw(`SELECT value FROM options WHERE name='db_ver'`).Find(&version); err != nil || version != fmt.Sprint(MaxVersionNumber()) {
 		t.Fatal(version, err)
 	}
-	Migrate(posts, files, cache) // 新建数据库已是 v77，不应再次执行 CalDAV 建表。
+	Migrate(posts, files, cache) // 新建数据库已是最新版本，不应再次执行 CalDAV 建表。
 	tdb.MustTxCall(func(tx *taorm.DB) {
 		for _, table := range []string{`caldav_changes`, `caldav_objects`, `caldav_calendars`} {
 			tx.MustExec(`DROP TABLE ` + table)

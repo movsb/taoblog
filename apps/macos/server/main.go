@@ -115,7 +115,6 @@ func run(input io.Reader, output io.Writer) error {
 			config.Site.Sync.R2.Enabled = false
 			config.Site.Sync.COS.Enabled = false
 			config.Site.Sync.Aliyun.Enabled = false
-			config.Site.Sync.Minio.Enabled = false
 			return true
 		}),
 		server.WithHTTPHandler(func(next http.Handler) http.Handler {

@@ -42,12 +42,10 @@ type FileMeta struct {
 
 func New(provider string, c *cc.OSSConfig) (Client, error) {
 	switch provider {
-	case `r2`:
+	case `r2`, `cos`:
 		return NewS3(c, false)
 	case `aliyun`:
 		return NewAliyun(c)
-	case `minio`:
-		return NewS3(c, true)
 	default:
 		return nil, fmt.Errorf(`未知存储服务：%s`, provider)
 	}

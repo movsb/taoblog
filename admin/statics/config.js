@@ -318,6 +318,38 @@ formMaintenance.onsubmit = async(e) => {
 	}
 };
 
+document.querySelectorAll('.file-sync-config').forEach(form => {
+	const saveButton = form.querySelector('[type="submit"]');
+	const saveIcon = form.querySelector('.save-icon');
+	const status = form.querySelector('.save-status');
+	let saving = false;
+	form.onsubmit = async (e) => {
+		e.preventDefault();
+		if (saving || !form.reportValidity()) return;
+		saving = true;
+		saveButton.disabled = true;
+		saveIcon.classList.add('icon-loading');
+		status.textContent = '正在保存…';
+		try {
+			await updateConfig(`site.sync.${form.dataset.provider}`, {
+				Enabled: form.elements['enabled'].checked,
+				Endpoint: form.elements['endpoint']?.value.trim() ?? '',
+				Region: form.elements['region'].value.trim(),
+				AccessKeyID: form.elements['access_key_id'].value.trim(),
+				AccessKeySecret: form.elements['access_key_secret'].value,
+				BucketName: form.elements['bucket_name'].value.trim(),
+			});
+			status.textContent = '已保存，需要重启服务后生效。';
+		} catch (error) {
+			status.textContent = '保存失败，请重试。';
+		} finally {
+			saving = false;
+			saveButton.disabled = false;
+			saveIcon.classList.remove('icon-loading');
+		}
+	};
+});
+
 /** @type {HTMLFormElement} */
 const formBackupR2 = document.getElementById('backup-r2-config');
 formBackupR2.onsubmit = async(e) => {
@@ -388,27 +420,42 @@ testMailForm.onsubmit = async (e) => {
 	}
 };
 
-const testR2Dialog = document.getElementById('test-r2-dialog');
-const testR2Status = document.getElementById('test-r2-status');
-const testR2Results = document.getElementById('test-r2-results');
-const testR2Run = document.getElementById('test-r2-run');
-let testingR2 = false;
-document.getElementById('test-r2').onclick = () => testR2Dialog.showModal();
-document.getElementById('test-r2-close').onclick = () => testR2Dialog.close();
-document.getElementById('test-r2-form').onsubmit = async (e) => {
+const testStorageDialog = document.getElementById('test-storage-dialog');
+const testStorageStatus = document.getElementById('test-storage-status');
+const testStorageResults = document.getElementById('test-storage-results');
+const testStorageRun = document.getElementById('test-storage-run');
+let testingStorage = false;
+let storageTestSource = null;
+const openStorageTest = (form, name) => {
+	if (testingStorage) return;
+	storageTestSource = form;
+	document.getElementById('test-storage-title').textContent = `测试 ${name} 接口`;
+	testStorageStatus.textContent = '';
+	testStorageResults.replaceChildren();
+	testStorageDialog.showModal();
+};
+document.querySelectorAll('.test-storage').forEach(button => {
+	button.onclick = () => {
+		const form = button.closest('form');
+		openStorageTest(form, form.dataset.name);
+	};
+});
+document.getElementById('test-storage-close').onclick = () => testStorageDialog.close();
+document.getElementById('test-storage-form').onsubmit = async (e) => {
 	e.preventDefault();
-	if (testingR2) return;
-	testingR2 = true;
-	testR2Run.disabled = true;
-	testR2Results.replaceChildren();
-	testR2Status.textContent = '正在验证上传、列表和下载，请稍候...';
-	testR2Status.setAttribute('aria-busy', 'true');
+	if (testingStorage || !storageTestSource) return;
+	testingStorage = true;
+	testStorageRun.disabled = true;
+	testStorageResults.replaceChildren();
+	testStorageStatus.textContent = '正在验证上传、列表和下载，请稍候...';
+	testStorageStatus.setAttribute('aria-busy', 'true');
 	try {
 		const config = {};
 		for (const name of ['endpoint', 'region', 'access_key_id', 'access_key_secret', 'bucket_name']) {
-			config[name] = formBackupR2.elements[`backup_r2_${name}`].value;
+			config[name] = storageTestSource.elements[`${storageTestSource.dataset.fieldPrefix ?? ''}${name}`]?.value ?? '';
 		}
-		const response = await fetch(new URL('config/test-r2', location.href), {
+		const path = `config/test-storage/${storageTestSource.dataset.provider}`;
+		const response = await fetch(new URL(path, location.href), {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ config }),
@@ -417,15 +464,15 @@ document.getElementById('test-r2-form').onsubmit = async (e) => {
 		for (const step of result.steps || []) {
 			const item = document.createElement('li');
 			item.textContent = `${step.name}：${step.ok ? '成功' : '失败'}${step.error ? `（${step.error}）` : ''}`;
-			testR2Results.append(item);
+			testStorageResults.append(item);
 		}
 		if (!response.ok) throw new Error(result.error || '请求失败');
-		testR2Status.textContent = result.ok ? '全部测试通过，测试对象已清理。' : `测试未全部通过，请查看各项结果。测试对象：${result.key}`;
+		testStorageStatus.textContent = result.ok ? '全部测试通过，测试对象已清理。' : `测试未全部通过，请查看各项结果。测试对象：${result.key}`;
 	} catch (error) {
-		testR2Status.textContent = `测试失败：${error.message || error}`;
+		testStorageStatus.textContent = `测试失败：${error.message || error}`;
 	} finally {
-		testingR2 = false;
-		testR2Run.disabled = false;
-		testR2Status.setAttribute('aria-busy', 'false');
+		testingStorage = false;
+		testStorageRun.disabled = false;
+		testStorageStatus.setAttribute('aria-busy', 'false');
 	}
 };
