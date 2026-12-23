@@ -21,6 +21,7 @@ import (
 	"github.com/movsb/taoblog/service/modules/renderers/gold_utils"
 	"github.com/movsb/taoblog/service/modules/renderers/hashtags"
 	"github.com/movsb/taoblog/service/modules/renderers/image"
+	"github.com/movsb/taoblog/service/modules/renderers/inline_video"
 	"github.com/movsb/taoblog/service/modules/renderers/lazy"
 	"github.com/movsb/taoblog/service/modules/renderers/link_target"
 	"github.com/movsb/taoblog/service/modules/renderers/list_markers"
@@ -37,6 +38,25 @@ func TestMarkdown(t *testing.T) {
 $$
 `)
 	fmt.Println(s, err)
+}
+
+func TestInlineVideo(t *testing.T) {
+	md := renderers.NewMarkdown(image.New(nil), inline_video.New())
+	markup, err := md.Render("![](movie.mp4)\n\n<video controls src=\"raw.mp4\"></video>\n\n<video playsinline src=\"inline.mp4\"></video>\n\n<video><source src=\"source.mp4\"></video>\n\n<audio src=\"sound.mp3\"></audio>")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`<video controls="" src="movie.mp4" playsinline=""></video>`,
+		`<video controls="" src="raw.mp4" playsinline=""></video>`,
+		`<video playsinline="" src="inline.mp4"></video>`,
+		`<video playsinline=""><source src="source.mp4"/></video>`,
+		`<audio src="sound.mp3"></audio>`,
+	} {
+		if !strings.Contains(markup, want) {
+			t.Errorf("missing %s in %s", want, markup)
+		}
+	}
 }
 
 func TestMarkdownAll(t *testing.T) {

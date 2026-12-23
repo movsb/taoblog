@@ -32,7 +32,10 @@ document.addEventListener('DOMContentLoaded', () => {
 					? document.createElement('video')
 					: document.createElement('img');
 				element.src = src;
-				if (element.tagName === 'VIDEO') element.controls = true;
+				if (element.tagName === 'VIDEO') {
+					element.controls = true;
+					element.playsInline = true;
+				}
 				media.append(element);
 			}
 			confirm.disabled = false;

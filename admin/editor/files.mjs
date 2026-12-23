@@ -167,6 +167,7 @@ export class FilesManager {
 				img.src = url;
 			} else if (isVideo) {
 				const video = document.createElement('video');
+				video.playsInline = true;
 				video.preload = 'metadata';
 				video.onloadedmetadata = ()=> {
 					return revoke({ width: video.videoWidth, height: video.videoHeight });

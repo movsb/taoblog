@@ -30,6 +30,7 @@ import (
 	"github.com/movsb/taoblog/service/modules/renderers/highlight"
 	"github.com/movsb/taoblog/service/modules/renderers/iframe"
 	"github.com/movsb/taoblog/service/modules/renderers/image"
+	"github.com/movsb/taoblog/service/modules/renderers/inline_video"
 	"github.com/movsb/taoblog/service/modules/renderers/invalid_scheme"
 	"github.com/movsb/taoblog/service/modules/renderers/lazy"
 	"github.com/movsb/taoblog/service/modules/renderers/link_target"
@@ -190,6 +191,7 @@ func (s *Service) renderMarkdown(
 
 		// 其它选项可能会插入图片/音视频，所以放后面。
 		lazy.New(),
+		inline_video.New(),
 	)
 
 	// 普通用户的评论检查/预览遇到 Mermaid 时返回错误；管理员允许使用。

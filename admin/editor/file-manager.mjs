@@ -85,6 +85,7 @@ class FileItem extends HTMLElement {
 			elem = img;
 		} else if(isVideo) {
 			const video = document.createElement('video');
+			video.playsInline = true;
 			if(preview) video.src = fullPath;
 			elem = video;
 		} else {
