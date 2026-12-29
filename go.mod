@@ -147,6 +147,9 @@ require (
 
 go 1.27.0
 
+// 搜索组件仍声明此旧版 Cobra；排除它，避免引入未使用的 Viper 依赖链。
+exclude github.com/spf13/cobra v0.0.5
+
 // replace github.com/movsb/taorm => /Users/tao/code/taorm
 
 // replace github.com/yuin/goldmark => /Users/tao/code/goldmark
