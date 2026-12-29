@@ -3,6 +3,7 @@ module github.com/movsb/taoblog
 tool (
 	github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger
 	github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway
+	github.com/msuozzo/go-protoc/cmd/protoc
 	google.golang.org/grpc/cmd/protoc-gen-go-grpc
 	google.golang.org/protobuf/cmd/protoc-gen-go
 )
@@ -62,7 +63,6 @@ require (
 	golang.org/x/sys v0.50.0
 	google.golang.org/genproto/googleapis/api v0.0.0-20261026165753-2ffab32bce7e
 	google.golang.org/grpc v1.84.0
-	google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.2.0
 	google.golang.org/protobuf v1.36.12
 )
 
@@ -127,6 +127,7 @@ require (
 	github.com/lbe/cfsread v0.2.0 // indirect
 	github.com/lbe/wasm2go-wasi-host v0.2.1 // indirect
 	github.com/mschoch/smat v0.2.0 // indirect
+	github.com/msuozzo/go-protoc v0.37.1 // indirect
 	github.com/ncruces/go-sqlite3-wasm/v3 v3.2.35303 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 	github.com/philhofer/fwd v1.2.0 // indirect
@@ -144,6 +145,7 @@ require (
 	golang.org/x/time v0.4.0 // indirect
 	google.golang.org/genproto v0.0.0-20231106174013-bbf56f31fb17 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261019180522-ce908d29299b // indirect
+	google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.2.0 // indirect
 	gopkg.in/warnings.v0 v0.1.2 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 )

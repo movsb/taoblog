@@ -1,12 +1,9 @@
 FROM ubuntu:24.04
 
-RUN apt update -y && apt install -y curl unzip
+RUN apt update -y && apt install -y curl
 RUN apt install -y ca-certificates
 RUN apt install -y git
 RUN git config --global --add safe.directory /workspace
-
-ADD install-protoc.sh .
-RUN ./install-protoc.sh
 
 ADD install-sass.sh .
 RUN ./install-sass.sh
