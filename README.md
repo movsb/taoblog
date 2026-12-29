@@ -79,7 +79,7 @@ docker compose up -d
 
 |工具|描述|地址|
 |---|---|---|
-|`go`|Go语言编译工具链（1.27 或更高版本）|[All releases - The Go Programming Language](https://go.dev/dl/)。<br>安装完后记得把`$HOME/go/bin`添加到`$PATH`。|
+|`go`|Go语言编译工具链（1.27 或更高版本）|[All releases - The Go Programming Language](https://go.dev/dl/)|
 |`protoc`|用来编译Protocol Buffers。|[Protocol Buffer Compiler Installation \| Protocol Buffers Documentation](https://protobuf.dev/installation/)|
 |`bun`|Bun JavaScript运行时，用来打包。|[Bun — A fast all-in-one JavaScript runtime](https://bun.sh/)|
 |`sass`|用来预编译 SCSS 样式文件。|[Sass: Install Sass](https://sass-lang.com/install/)|
@@ -100,8 +100,10 @@ $ git clone https://github.com/movsb/taoblog
 建议完整跑一遍：
 
 ```bash
-$ ./make tools protos generate test build
+$ ./make protos generate test build
 ```
+
+四个 protobuf 代码生成插件由 `go.mod` 的 `tool` 指令管理，`./make protos` 通过 `go tool` 调用项目指定版本，无需全局安装插件。
 
 ### 日常开发
 

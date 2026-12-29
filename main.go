@@ -12,7 +12,6 @@ import (
 	"github.com/movsb/taoblog/cmd/tools"
 	"github.com/movsb/taoblog/cmd/tools/conv"
 	"github.com/movsb/taoblog/modules/version"
-	_ "github.com/movsb/taoblog/setup/tool-deps"
 	"github.com/spf13/cobra"
 )
 

@@ -1,5 +1,12 @@
 module github.com/movsb/taoblog
 
+tool (
+	github.com/grpc-ecosystem/grpc-gateway/protoc-gen-swagger
+	github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway
+	google.golang.org/grpc/cmd/protoc-gen-go-grpc
+	google.golang.org/protobuf/cmd/protoc-gen-go
+)
+
 require (
 	filippo.io/age v1.2.1
 	github.com/Lofanmi/chinese-calendar-golang v0.0.0-20241124100822-1cf51e767c9f
