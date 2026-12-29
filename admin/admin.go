@@ -41,7 +41,7 @@ import (
 )
 
 //go:generate ../setup/scripts/build-editor.sh
-//go:generate sass --style compressed --no-charset --no-source-map dynamic/style.scss dynamic/style.css
+//go:generate go tool sass --style compressed --no-charset --no-source-map dynamic/style.scss dynamic/style.css
 //go:embed statics templates dynamic/*.js dynamic/style.css
 var _embed embed.FS
 var _dynamicRoot = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join("dynamic"))

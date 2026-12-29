@@ -81,12 +81,9 @@ docker compose up -d
 |---|---|---|
 |`go`|Go语言编译工具链（1.27 或更高版本）|[All releases - The Go Programming Language](https://go.dev/dl/)|
 |`bun`|Bun JavaScript运行时，用来打包。|[Bun — A fast all-in-one JavaScript runtime](https://bun.sh/)|
-|`sass`|用来预编译 SCSS 样式文件。|[Sass: Install Sass](https://sass-lang.com/install/)|
 |`avifenc`|AVIF编码工具。|[AOMediaCodec/libavif: libavif - Library for encoding and decoding .avif files](https://github.com/AOMediaCodec/libavif)|
 
 不依赖 cgo。
-
-图片元数据通过内嵌的 ExifTool 处理，无需单独安装 Perl 或 `exiftool`。
 
 ### 克隆项目到本地
 

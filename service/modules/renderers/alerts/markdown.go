@@ -22,7 +22,7 @@ import (
 var _embed embed.FS
 var _static = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 
-//go:generate sass --style compressed --no-source-map style.scss style.css
+//go:generate go tool sass --style compressed --no-source-map style.scss style.css
 
 func init() {
 	dynamic.RegisterInit(`alerts`, func(mod *dynamic.Module) {

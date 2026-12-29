@@ -17,6 +17,7 @@ cover() {
 }
 
 generate() {
+	go generate ./cmd/sass
 	go generate ./...
 }
 

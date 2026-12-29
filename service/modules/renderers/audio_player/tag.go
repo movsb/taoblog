@@ -31,7 +31,7 @@ var SourceRelativeDir = dir.SourceRelativeDir()
 var _embed embed.FS
 var _root = utils.NewOSDirFS(string(dir.SourceAbsoluteDir()))
 
-//go:generate sass --style compressed --no-source-map style.scss style.css
+//go:generate go tool sass --style compressed --no-source-map style.scss style.css
 
 func init() {
 	dynamic.RegisterInit(`media_tags`, func(mod *dynamic.Module) {

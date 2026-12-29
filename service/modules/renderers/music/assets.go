@@ -9,7 +9,7 @@ import (
 )
 
 //go:generate go run generate.go
-//go:generate sass --style compressed --no-source-map style.scss style.css
+//go:generate go tool sass --style compressed --no-source-map style.scss style.css
 
 //go:embed loader.js script.js style.css
 var assets embed.FS

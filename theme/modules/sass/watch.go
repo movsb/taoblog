@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -21,7 +22,7 @@ func WatchDefaultAsync(dir string) {
 	go Watch(dir, `style.scss`, `style.css`)
 }
 
-// 使用 sass --watch 不易 debounce，所以没使用。
+// 在 Go 中观察并 debounce 样式变化。
 // NOTE: 只在 DevMode 下执行。
 func Watch(dir string, input, output string) {
 	if !version.DevMode() {
@@ -38,10 +39,9 @@ func Watch(dir string, input, output string) {
 	exitOnError := true
 
 	bundle := func() {
-		cmd := exec.Command(`sass`, `-q`, `--no-source-map`, input, output)
+		cmd := exec.Command(`go`, `tool`, `sass`, `-q`, `--no-source-map`, filepath.Join(dir, input), filepath.Join(dir, output))
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
-		cmd.Dir = dir
 		if err := cmd.Run(); err != nil {
 			if exitOnError {
 				log.Fatalln(dirStripped, err)

@@ -17,7 +17,7 @@ import (
 var _embed embed.FS
 var _local = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 
-//go:generate sass --style compressed --no-source-map style.scss style.css
+//go:generate go tool sass --style compressed --no-source-map style.scss style.css
 
 func init() {
 	dynamic.RegisterInit(`gallery`, func(mod *dynamic.Module) {

@@ -21,7 +21,7 @@ import (
 	"github.com/yuin/goldmark/util"
 )
 
-//go:generate sass --no-source-map --style compressed style.scss style.css
+//go:generate go tool sass --no-source-map --style compressed style.scss style.css
 
 //go:embed style.css script.js
 var _embed embed.FS

@@ -14,7 +14,7 @@ import (
 	"github.com/yuin/goldmark"
 )
 
-//go:generate sass --style compressed --no-source-map katex/style.scss katex/style.css
+//go:generate go tool sass --style compressed --no-source-map katex/style.scss katex/style.css
 
 //go:embed static katex/katex.min.stripped.css katex/style.css
 var _embed embed.FS

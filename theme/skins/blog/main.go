@@ -9,6 +9,6 @@ import (
 //go:embed statics templates/*
 var Root embed.FS
 
-//go:generate sass --style compressed --no-source-map styles/style.scss statics/style.css
+//go:generate go tool sass --style compressed --no-source-map styles/style.scss statics/style.css
 
 var SourceRelativeDir = dir.SourceRelativeDir()

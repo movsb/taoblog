@@ -19,7 +19,7 @@ import (
 
 //go:generate go run ./gen/gen.go colors.yaml colors.scss
 
-//go:generate sass --style compressed --no-source-map style.scss style.css
+//go:generate go tool sass --style compressed --no-source-map style.scss style.css
 
 //go:embed style.css
 var _embed embed.FS

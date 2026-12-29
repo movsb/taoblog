@@ -5,9 +5,6 @@ RUN apt install -y ca-certificates
 RUN apt install -y git
 RUN git config --global --add safe.directory /workspace
 
-ADD install-sass.sh .
-RUN ./install-sass.sh
-
 ADD install-go.sh .
 RUN ./install-go.sh
 ENV PATH="$PATH":/usr/local/go/bin:/root/go/bin

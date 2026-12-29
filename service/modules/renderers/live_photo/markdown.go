@@ -29,7 +29,7 @@ var _local = utils.NewOSDirFS(dir.SourceAbsoluteDir().Join())
 //go:embed live.png
 var _pubEmbed embed.FS
 
-//go:generate sass --style compressed --no-source-map style.scss style.css
+//go:generate go tool sass --style compressed --no-source-map style.scss style.css
 
 func init() {
 	dynamic.RegisterInit(`live-photo`, func(mod *dynamic.Module) {
