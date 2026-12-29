@@ -102,8 +102,6 @@ $ git clone https://github.com/movsb/taoblog
 $ ./make protos generate test build
 ```
 
-Protocol Buffers 编译器使用纯 Go 的 [go-protoc](https://github.com/msuozzo/go-protoc)，固定为 `v0.37.1`。编译器和四个代码生成插件均由 `go.mod` 的 `tool` 指令管理，`./make protos` 通过 `go tool` 调用项目指定版本，无需单独安装 `protoc`、标准 `.proto` 文件或全局插件。
-
 ### 日常开发
 
 使用开发入口启动服务：

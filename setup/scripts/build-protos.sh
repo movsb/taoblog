@@ -4,9 +4,9 @@ set -eu
 
 cd "$(dirname "$0")/../.."
 
-GOMODCACHE=$(go env GOMODCACHE)
 # protoc 在调用插件前需要读取 grpc-gateway 提供的 .proto 文件。
-go mod download github.com/grpc-ecosystem/grpc-gateway
+go mod download github.com/grpc-ecosystem/grpc-gateway/v2
+GRPC_GATEWAY_DIR=$(go list -m -f '{{.Dir}}' github.com/grpc-ecosystem/grpc-gateway/v2)
 
 cd protocols
 
@@ -14,15 +14,14 @@ go tool protoc \
 	--go_prefix "go tool" \
 	--go-grpc_prefix "go tool" \
 	--grpc-gateway_prefix "go tool" \
-	--swagger_prefix "go tool" \
+	--openapiv2_prefix "go tool" \
 	-I. \
-	-I"$GOMODCACHE" \
-	-I"$GOMODCACHE/github.com/grpc-ecosystem/grpc-gateway@v1.16.0/third_party/googleapis" \
-	-I"$GOMODCACHE/github.com/grpc-ecosystem/grpc-gateway@v1.16.0" \
+	-Ithird_party/googleapis \
+	-I"$GRPC_GATEWAY_DIR" \
 	--go_out=paths=source_relative:go/proto \
 	--go-grpc_out=paths=source_relative:go/proto \
 	--grpc-gateway_out=paths=source_relative:go/proto \
-	--swagger_out=allow_merge=true,merge_file_name="docs/taoblog",logtostderr=true:. \
+	--openapiv2_out=allow_merge=true,merge_file_name="docs/taoblog",json_names_for_fields=false:. \
 	utils.proto \
 	notify.proto \
 	auth.proto \

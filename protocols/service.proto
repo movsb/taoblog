@@ -13,7 +13,7 @@ import "utils.proto";
 import "notify.proto";
 import "google/protobuf/empty.proto";
 import "google/api/annotations.proto";
-import "protoc-gen-swagger/options/annotations.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
 
 service Notify {
 	rpc SendEmail (SendEmailRequest) returns (SendEmailResponse) {
@@ -21,7 +21,7 @@ service Notify {
 			post: "/v3/notify/email";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "发送邮件。";
 		};
 	}
@@ -31,7 +31,7 @@ service Notify {
 			post: "/v3/notify/instant";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "发送即时通知消息。";
 		};
 	}
@@ -49,7 +49,7 @@ service Utils {
 		option (google.api.http) = {
 			get: "/v3/utils/geo/resolve";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "从坐标解析位置。";
 		};
 	}
@@ -67,7 +67,7 @@ service Users {
 			post: "/v3/users";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "创建用户。";
 		};
 	}
@@ -76,7 +76,7 @@ service Users {
 			patch: "/v3/users/{user.id=*}";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "更新用户。";
 		};
 	}
@@ -84,7 +84,7 @@ service Users {
 		option (google.api.http) = {
 			get: "/v3/users";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "列举用户。";
 		};
 	}
@@ -94,7 +94,7 @@ service Management {
 	// Config
 
 	rpc GetConfig (GetConfigRequest) returns (GetConfigResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "获取配置。";
 		};
 	};
@@ -103,7 +103,7 @@ service Management {
 			patch: "/v3/configs";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "设置配置。";
 		};
 	};
@@ -111,19 +111,19 @@ service Management {
 	// Backup
 
 	rpc Backup(BackupRequest) returns (stream BackupResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "导出数据库。";
 		};
 	}
 
 	rpc BackupFiles (stream BackupFilesRequest) returns (stream BackupFilesResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "导出文件。";
 		};
 	};
 	
 	rpc GetSyncConfig (GetSyncConfigRequest) returns (GetSyncConfigResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "返回增量同步文章需要的配置参数。";
 		};
 	}
@@ -162,7 +162,7 @@ service Search {
 		option (google.api.http) = {
 			get: "/v3/search/posts";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "文章搜索。";
 		};
 	}
@@ -175,7 +175,7 @@ service TaoBlog {
 			post: "/v3/settings";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "设置用户设置。";
 		};
 	}
@@ -183,7 +183,7 @@ service TaoBlog {
 		option (google.api.http) = {
 			get: "/v3/settings";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "获取用户设置。";
 		};
 	}
@@ -192,7 +192,7 @@ service TaoBlog {
 		option (google.api.http) = {
 			get: "/v3/info";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "获取基本信息。";
 		};
 	}
@@ -204,17 +204,17 @@ service TaoBlog {
 			post: "/v3/posts";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "创建新文章。";
 		};
 	}
 	rpc CreateUntitledPost(CreateUntitledPostRequest) returns (CreateUntitledPostResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "创建一篇无标题新文章。主要给后台管理用。";
 		};
 	}
 	rpc GetPost (GetPostRequest) returns (Post) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "获取某篇文章。";
 		};
 	}
@@ -223,7 +223,7 @@ service TaoBlog {
 			patch: "/v3/posts/{post.id=*}";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "更新文章。";
 		};
 	}
@@ -231,12 +231,12 @@ service TaoBlog {
 		option (google.api.http) = {
 			delete: "/v3/posts/{id}";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "删除文章及其所有相关资源（评论、标签等）。";
 		};
 	}
 	rpc ListPosts (ListPostsRequest) returns (ListPostsResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "列举文章。";
 		};
 	}
@@ -245,7 +245,7 @@ service TaoBlog {
 			post: "/v3/posts/{id=*}:setStatus";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "是否公开文章。";
 		};
 	}
@@ -261,7 +261,7 @@ service TaoBlog {
 			post: "/v3/posts:preview";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "文章预览。";
 		};
 	}
@@ -281,7 +281,7 @@ service TaoBlog {
 			patch: "/v3/posts/{id=*}/tasks:check";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "完成/取消完成任务。";
 		};
 	}
@@ -290,7 +290,7 @@ service TaoBlog {
 			patch: "/v3/posts/{post_id=*}/perms";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "为文章设置权限。";
 		};
 	}
@@ -298,12 +298,12 @@ service TaoBlog {
 		option (google.api.http) = {
 			get: "/v3/posts/{post_id=*}/perms";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "获取文章权限。";
 		};
 	}
 	rpc SetPostUserID (SetPostUserIDRequest) returns (SetPostUserIDResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "转移文章给用户。";
 		};
 	}
@@ -312,7 +312,7 @@ service TaoBlog {
 		option (google.api.http) = {
 			delete: "/v3/posts/{post_id=*}/files/{path=**}";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "删除文件。";
 		};
 	}
@@ -323,7 +323,7 @@ service TaoBlog {
 		option (google.api.http) = {
 			get: "/v3/posts/{post_id=*}/files";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "获取文件列表。";
 		};
 	}
@@ -332,24 +332,24 @@ service TaoBlog {
 			patch: "/v3/posts/{post_id=*}/files/{path=**}:caption";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "更新文件说明。";
 		};
 	}
 	// 因为HTTP对流式支持不好（grpc-gateway 支持），所以暂时没有HTTP接口。
 	rpc GetPostFileStream (GetPostFileStreamRequest) returns (stream GetPostFileStreamResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "流式获取文件内容。";
 		};
 	}
 	rpc CreatePostFileStream (stream CreatePostFileStreamRequest) returns (CreatePostFileStreamResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "流式创建文件。";
 		};
 	}
 
 	rpc GetTopPosts(GetTopPostsRequest) returns (GetTopPostsResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "获取置顶文章列表。";
 		};
 	}
@@ -358,7 +358,7 @@ service TaoBlog {
 			patch: "/v3/posts:top";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "更新置顶文章顺序。";
 		};
 	}
@@ -370,7 +370,7 @@ service TaoBlog {
 			post: "/v3/posts/{post_id=*}/comments";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "创建一条评论。";
 		};
 	}
@@ -379,7 +379,7 @@ service TaoBlog {
 			patch: "/v3/comments/{comment.id=*}";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "更新指定编号的评论。";
 		};
 	}
@@ -387,12 +387,12 @@ service TaoBlog {
 		option (google.api.http) = {
 			delete: "/v3/comments/{id=*}";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "删除某条评论。";
 		};
 	}
 	rpc ListComments (ListCommentsRequest) returns (ListCommentsResponse) {
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "获取评论列表。";
 		};
 	}
@@ -401,7 +401,7 @@ service TaoBlog {
 			post: "/v3/comments/{id=*}:setPostID";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "转移某顶级评论（连同子评论）到另一篇文章。";
 		};
 	}
@@ -409,7 +409,7 @@ service TaoBlog {
 		option (google.api.http) = {
 			get: "/v3/posts/{post_id=*}/comments:count";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "获取文章评论数。";
 		};
 	}
@@ -418,7 +418,7 @@ service TaoBlog {
 			post: "/v3/comments:preview";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "评论预览。";
 		};
 	}
@@ -427,7 +427,7 @@ service TaoBlog {
 			patch: "/v3/comments/{id=*}/tasks:check";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "完成/取消完成任务。";
 		};
 	}
@@ -436,7 +436,7 @@ service TaoBlog {
 			post: "/v3/styling";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "创建样式测试页面";
 		};
 	}
@@ -447,7 +447,7 @@ service TaoBlog {
 			post: "/v3/categories";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "创建分类。";
 		};
 	}
@@ -456,7 +456,7 @@ service TaoBlog {
 			patch: "/v3/categories/{category.id=*}";
 			body: "*";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "更新分类。";
 		};
 	}
@@ -464,7 +464,7 @@ service TaoBlog {
 		option (google.api.http) = {
 			get: "/v3/categories";
 		};
-		option (grpc.gateway.protoc_gen_swagger.options.openapiv2_operation) = {
+		option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_operation) = {
 			description: "列举分类。";
 		};
 	}
