@@ -787,11 +787,28 @@ class CommentManager {
 		if (!box.contains(active) || !active.matches('textarea, input')) return;
 		if (!active.getClientRects().length) return;
 
-		const top = (window.visualViewport?.offsetTop ?? 0) + 12;
-		// 编辑正文时尽量把整个编辑框顶到可视区域顶部，给键盘留足空间。
-		// 编辑用户信息时对齐当前输入项，避免它仍被键盘挡住。
-		const target = active === this.form.elemSource ? box : active;
-		const delta = target.getBoundingClientRect().top - top;
+		const viewport = window.visualViewport;
+		const top = (viewport?.offsetTop ?? 0) + 12;
+		const bottom = (viewport?.offsetTop ?? 0) + (viewport?.height ?? window.innerHeight) - 12;
+		const available = bottom - top;
+		if (available <= 0) return;
+
+		const rect = active.getBoundingClientRect();
+		const boxRect = box.getBoundingClientRect();
+		// 正文下方还有头像、预览和发表按钮，滚动时也要为这些操作留空间。
+		const desiredBottom = active === this.form.elemSource ? boxRect.bottom : rect.bottom;
+		let delta = 0;
+		if (rect.height > available) {
+			// 长评论只需保留足够的可见输入区域，不强行对齐顶部。
+			const visible = Math.min(rect.bottom, bottom) - Math.max(rect.top, top);
+			if (visible >= Math.min(96, available)) return;
+			delta = rect.top - top;
+		} else if (rect.top < top) {
+			delta = rect.top - top;
+		} else if (desiredBottom > bottom) {
+			// 整个评论框放不下时，最多滚到输入区顶部，避免把输入区推出屏幕。
+			delta = Math.min(desiredBottom - bottom, rect.top - top);
+		}
 		if (Math.abs(delta) >= 1) window.scrollBy({ top: delta, behavior: 'instant' });
 	}
 	async delete_me(id) {
