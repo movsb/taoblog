@@ -32,6 +32,28 @@
 	list-style: none;
 }
 
+#content.home :is(.post-list, #latest-comment-list, #status-list) {
+	li {
+		list-style: none;
+		position: relative;
+		&::before {
+			content: "•";
+			position: absolute;
+			top: 0;
+			right: 100%;
+			width: 1.8em;
+			text-align: center;
+			transform: scale(1.5);
+		}
+	}
+	.comment-list > li::before {
+		content: "";
+		bottom: 0;
+		background: linear-gradient(var(--border-color), var(--border-color)) center / 2px 100% no-repeat;
+		transform: none;
+	}
+}
+
 @media screen and (max-width: variables.$max_width) {
 	#latest-comment-list, .post-list, #status-list, #all-posts, #all-tweets {
 		padding-left: 1.2em;
